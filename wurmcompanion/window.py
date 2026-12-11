@@ -1,0 +1,466 @@
+"""Wurm Companion main window: header, log source, and the four read-only tabs (Info, Map, Deed, Tools).
+
+The tabs are built on first open; this window only reads and never sends input to the game."""
+from __future__ import annotations
+
+import os
+
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QFont, QIcon, QPixmap
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+                               QPushButton, QScrollArea, QSizePolicy, QTabWidget, QVBoxLayout, QWidget)
+
+from wurmcompanion.core import paths
+from wurmcompanion.core.gui import theme
+from wurmcompanion.core.gui.widgets import _px
+
+from . import APP_NAME, TITLE, __version__
+
+TAB_NAMES = ("Info", "Map", "Deed", "Tools")
+
+
+def assets_dir() -> str:
+    """The companion's own icon folder (bundled as 'wc_assets' in the exe)."""
+    base = paths.resource_dir()
+    for cand in (os.path.join(base, "wc_assets"), os.path.join(base, "wurmcompanion", "assets")):
+        if os.path.isdir(cand):
+            return cand
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, ctl, parent=None):
+        super().__init__(parent)
+        self.ctl = ctl
+        self.setWindowTitle("%s - Settings" % TITLE)
+        s = ctl.settings
+        v = QVBoxLayout(self)
+        note = QLabel("Wurm Companion only reads your game logs and public web pages. The Wurm folder and character are set in "
+                      "the 'Log source' row at the top of the window.")
+        note.setWordWrap(True); note.setObjectName("muted")
+        v.addWidget(note)
+        form = QFormLayout()
+        self.c_mute = QCheckBox("Mute all sounds (timers and alerts)"); self.c_mute.setChecked(s.mute_sounds)
+        self.c_sound = QCheckBox("Play a sound for timers and log alerts"); self.c_sound.setChecked(s.tools_sound)
+        self.c_back = QCheckBox("Read old _Skills logs into the skill history on start"); self.c_back.setChecked(s.tools_backfill)
+        self.c_ore = QCheckBox("Count mined ore at the 'I'm here' tile on the Map"); self.c_ore.setChecked(s.map_mined_ore)
+        self.theme = QComboBox(); self.theme.addItems(["fantasy", "classic"])
+        i = self.theme.findText(s.ui_theme or "fantasy")
+        self.theme.setCurrentIndex(max(0, i))
+        for w in (self.c_mute, self.c_sound, self.c_back, self.c_ore):
+            form.addRow(w)
+        form.addRow("Look", self.theme)
+        v.addLayout(form)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self.setMinimumWidth(460)
+
+    def accept(self):
+        s = self.ctl.settings
+        s.mute_sounds, s.tools_sound = self.c_mute.isChecked(), self.c_sound.isChecked()
+        s.tools_backfill, s.map_mined_ore = self.c_back.isChecked(), self.c_ore.isChecked()
+        s.ui_theme = self.theme.currentText()
+        from wurmcompanion.core import alarm
+        alarm.set_muted(s.mute_sounds)
+        self.ctl.save()
+        try:
+            from PySide6.QtWidgets import QApplication
+            theme.apply(QApplication.instance(), s.ui_theme)
+        except Exception:
+            pass
+        super().accept()
+
+
+class FirstRunDialog(QDialog):
+    """First start: ask for the Wurm folder and the character whose logs to read.  Nothing is guessed silently."""
+
+    def __init__(self, ctl, parent=None):
+        super().__init__(parent)
+        self.ctl = ctl
+        self.setWindowTitle("%s - Setup" % TITLE)
+        s = ctl.settings
+        v = QVBoxLayout(self)
+        note = QLabel("Welcome to Wurm Companion. Choose your Wurm folder (the one that contains 'players') and the character "
+                      "whose logs you want to read. You can change both later in the 'Log source' row at the top of the window. "
+                      "Wurm Companion only reads files and public web pages; it never sends input to the game.")
+        note.setWordWrap(True)
+        v.addWidget(note)
+        from wurmcompanion.core.deed_export_help import FIRSTRUN_TIP
+        tip = QLabel(FIRSTRUN_TIP)
+        tip.setWordWrap(True)
+        tip.setObjectName("muted")
+        v.addWidget(tip)
+        form = QFormLayout()
+        row = QHBoxLayout()
+        self.folder = QLineEdit(s.wurm_dir or "")
+        self.folder.setPlaceholderText("Wurm folder (contains 'players')")
+        b = QPushButton("Browse...")
+        b.clicked.connect(self._browse)
+        row.addWidget(self.folder, 1); row.addWidget(b)
+        rw = QWidget(); rw.setLayout(row)
+        self.character = QComboBox(); self.character.setEditable(False)
+        form.addRow("Wurm folder", rw)
+        form.addRow("Character", self.character)
+        v.addLayout(form)
+        self.status = QLabel(""); self.status.setObjectName("muted"); self.status.setWordWrap(True)
+        v.addWidget(self.status)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Start")
+        bb.button(QDialogButtonBox.Cancel).setText("Later")
+        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self.setMinimumWidth(560)
+        self.folder.textChanged.connect(lambda _: self._fill_characters())
+        self._fill_characters(s.character)
+
+    def _browse(self):
+        from PySide6.QtWidgets import QFileDialog
+        start = self.folder.text().strip() or os.path.expanduser("~")
+        d = QFileDialog.getExistingDirectory(self, "Choose your Wurm folder (the one that contains 'players')", start)
+        if d:
+            self.folder.setText(d)
+
+    def _fill_characters(self, select: str = ""):
+        cur = select or self.character.currentText()
+        self.character.clear()
+        d = self.folder.text().strip().strip('"')
+        names = []
+        try:
+            from wurmcompanion.core import discovery
+            if d and os.path.isdir(os.path.join(d, "players")):
+                names = list(discovery.list_characters(d))
+        except Exception:
+            names = []
+        if len(names) != 1 and not (cur and cur in names):
+            self.character.addItem("")                  # nothing is picked for the user when there is a choice
+        self.character.addItems(names)
+        if cur and cur in names:
+            self.character.setCurrentText(cur)
+        elif len(names) != 1:
+            self.character.setCurrentIndex(0)
+        if not d:
+            self.status.setText("")
+        elif not os.path.isdir(os.path.join(d, "players")):
+            self.status.setText("That folder has no 'players' folder. Choose the Wurm folder itself.")
+        elif not names:
+            self.status.setText("No character folders found in players.")
+        else:
+            self.status.setText("%d character%s found." % (len(names), "" if len(names) == 1 else "s"))
+
+    def accept(self):
+        d = self.folder.text().strip().strip('"')
+        ch = self.character.currentText().strip()
+        if d and ch and hasattr(self.ctl, "switch_log_source"):
+            self.ctl.switch_log_source(d, ch)
+        elif d:
+            self.ctl.settings.wurm_dir = d
+            self.ctl.save()
+        super().accept()
+
+
+class CompanionWindow(QMainWindow):
+    tools_signal = Signal(str, str)                 # timer / alert text, emitted from any thread, handled on the GUI thread
+
+    def __init__(self, ctl):
+        super().__init__()
+        self.ctl = ctl
+        self.setWindowTitle("%s  -  read-only Wurm Online tools" % TITLE)
+        self.resize(1260, 800)
+        self.setMinimumSize(1100, 700)
+        central = QWidget(); central.setObjectName("central")
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
+        root.addWidget(self._header())
+        from wurmcompanion.core.gui.log_source import LogSourcePanel
+        self.log_source = LogSourcePanel(ctl)
+        root.addWidget(self.log_source)
+
+        self.tabs = QTabWidget(); self.tabs.setObjectName("maintabs"); self.tabs.setDocumentMode(True)
+        self.holders = {}
+        for name in TAB_NAMES:
+            h = QWidget(); h.setObjectName(name.lower() + "holder")
+            m = (12, 10, 12, 10) if name != "Map" else (0, 0, 0, 0)
+            QVBoxLayout(h).setContentsMargins(*m)
+            self.holders[name] = h
+            self.tabs.addTab(h, name)
+        self.info_tab = self.map_tab = self.deed_tab = self.tools_tab = None
+        try:
+            from wurmcompanion.core.gui.icons import tab_icon
+            self.tabs.setIconSize(QSize(16, 16))
+            for i, ic in enumerate(("info", "map", "deed", "tools")):
+                self.tabs.setTabIcon(i, tab_icon(ic, theme.ACCENT))
+        except Exception:
+            pass
+        self.tabs.currentChanged.connect(self._tab_changed)
+        root.addWidget(self.tabs, 1)
+
+        self.statusBar().showMessage("Ready - Wurm Companion only reads; it never sends input to the game.")
+        ctl_tools = getattr(ctl, "tools", None)
+        if ctl_tools is not None:
+            self.tools_signal.connect(self._on_tools_alert)
+            ctl_tools.listeners.append(self.tools_signal.emit)
+        self.tray = None
+        self.timer = QTimer(self); self.timer.timeout.connect(self._tick); self.timer.start(1000)
+        self._tick()
+        QTimer.singleShot(0, lambda: self._tab_changed(self.tabs.currentIndex()))
+
+    # ------------------------------------------------------------------ tabs
+    def _tab_changed(self, idx: int):
+        name = TAB_NAMES[idx] if 0 <= idx < len(TAB_NAMES) else ""
+        {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab}.get(name, lambda: None)()
+
+    def ensure_info_tab(self):
+        if self.info_tab is None:
+            from wurmcompanion.core.gui.info_tab import InfoTab
+            self.info_tab = InfoTab(self.ctl, parent=self.holders["Info"])
+            # The log-source row above the tabs takes ~90 px; the cards must keep their natural height
+            # (a squeezed upkeep form overlapped its rows), so the tab scrolls when the window is short.
+            sc = QScrollArea(); sc.setObjectName("infoscroll"); sc.setWidgetResizable(True); sc.setFrameShape(QFrame.NoFrame)
+            sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+            sc.setWidget(self.info_tab)
+            self.info_scroll = sc
+            self.holders["Info"].layout().addWidget(sc)
+            self.info_tab.refresh(force=False)
+        return self.info_tab
+
+    def ensure_map_tab(self):
+        if self.map_tab is None:
+            from wurmcompanion.core.gui.map_tab import MapTab
+            self.map_tab = MapTab(self.ctl, parent=self.holders["Map"])
+            self.holders["Map"].layout().addWidget(self.map_tab)
+        return self.map_tab
+
+    def ensure_deed_tab(self):
+        if self.deed_tab is None:
+            from wurmcompanion.core.gui.deed_tab import DeedTab
+            self.deed_tab = DeedTab(self.ctl, parent=self.holders["Deed"])
+            self.holders["Deed"].layout().addWidget(self.deed_tab)
+            self.deed_tab.deed_loaded.connect(self._deed_loaded)
+        return self.deed_tab
+
+    def ensure_tools_tab(self):
+        if self.tools_tab is None:
+            from wurmcompanion.core.gui.tools_tab import ToolsTab
+            self.tools_tab = ToolsTab(self.ctl, parent=self.holders["Tools"])
+            self.holders["Tools"].layout().addWidget(self.tools_tab)
+        return self.tools_tab
+
+    def _show(self, name: str):
+        self.tabs.setCurrentWidget(self.holders[name])
+        return getattr(self, "ensure_%s_tab" % name.lower())()
+
+    def show_info(self):
+        return self._show("Info")
+
+    def show_map(self):
+        return self._show("Map")
+
+    def show_deed(self):
+        return self._show("Deed")
+
+    def show_tools(self, page: str = "skills"):
+        t = self._show("Tools")
+        t.show_page(page)
+        return t
+
+    def _deed_loaded(self, plan):
+        """A deed plan was opened: hand its size to the upkeep calculator (Info tab) if that exists already."""
+        if self.info_tab is not None:
+            self.info_tab.apply_deed(plan)
+
+    # ------------------------------------------------------------------ header
+    def _header(self):
+        h = QFrame(); h.setObjectName("header")
+        self.header_frame = h
+        lay = QHBoxLayout(h)
+        lay.setContentsMargins(22, 12, 22, 12)
+        ico = QLabel(); ico.setObjectName("appicon")
+        ip = os.path.join(assets_dir(), "icon.png")
+        if os.path.exists(ip):
+            ico.setPixmap(QPixmap(ip).scaled(28, 28, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        name = QLabel("WURM <span style='color:%s'>COMPANION</span>" % theme.ACCENT)
+        name.setObjectName("appname"); name.setTextFormat(Qt.RichText)
+        self.app_name_lbl = name
+        ver = QLabel("v%s" % __version__); ver.setObjectName("muted")
+        self.version_lbl = ver
+        lay.addWidget(ico); lay.addWidget(name); lay.addWidget(ver)
+        lay.addSpacing(14)
+        self.ro_badge = QLabel("READ-ONLY"); self.ro_badge.setObjectName("badge")
+        self.ro_badge.setToolTip("Wurm Companion reads your log files and public web pages only.\nIt never sends a key press, a mouse move or a click.")
+        self.ro_badge.setStyleSheet("background:%s33; color:%s;" % (theme.GOOD, theme.GOOD))
+        self.ro_badge.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+        self._badge_font(self.ro_badge, 11)
+        self._set_badge(self.ro_badge, "READ-ONLY", 20)
+        lay.addWidget(self.ro_badge)
+        self.char_label = QLabel(""); self.char_label.setObjectName("muted")
+        self.char_label.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.char_label.setMinimumWidth(0)
+        lay.addSpacing(10)
+        lay.addWidget(self.char_label)
+        lay.addStretch(1)
+        self.currency_badge = QLabel("Bank —"); self.currency_badge.setObjectName("currency")
+        self.currency_badge.setToolTip("Type /balances in Wurm to update")
+        self.currency_badge.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+        self.currency_badge.setMinimumWidth(140)
+        self._currency_full_text = "Bank —"
+        self._badge_font(self.currency_badge, 12)
+        lay.addWidget(self.currency_badge, 0, Qt.AlignVCenter)
+        lay.addSpacing(10)
+        b1 = QPushButton("Settings"); b1.clicked.connect(self.open_settings)
+        lay.addWidget(b1)
+        self.b_settings = b1
+        self._header_ready = True
+        return h
+
+    def open_settings(self):
+        SettingsDialog(self.ctl, self).exec()
+
+    def _badge_font(self, lab, px: int):
+        """QSS font-size does not reach sizeHint / fontMetrics before polish; the font is set here (DPI scaled) so metrics and painting agree."""
+        f = QFont(lab.font())
+        f.setPixelSize(_px(lab, px, 10))
+        f.setBold(True)
+        lab.setFont(f)
+
+    def _set_badge(self, lab, text: str, pad: int):
+        if lab.text() != text:
+            lab.setText(text)
+        lab.setMinimumWidth(lab.fontMetrics().horizontalAdvance(text) + pad + 8)
+        if getattr(self, "_header_ready", False) and lab is not getattr(self, "currency_badge", None):
+            self._fit_currency_badge()
+
+    def _header_room(self) -> int:
+        """Pixels the header can give to the character name + currency together (window width minus everything else in the header)."""
+        h = getattr(self, "header_frame", None)
+        if h is None or h.layout() is None:
+            return 400
+        lay = h.layout()
+        m = lay.contentsMargins()
+        total = self.width() - m.left() - m.right()
+        skip = (getattr(self, "currency_badge", None), getattr(self, "char_label", None))
+        used = 0
+        n = lay.count()
+        for i in range(n):
+            it = lay.itemAt(i)
+            w = it.widget()
+            if w is None:
+                used += it.sizeHint().width()
+            elif w is skip[0] or w is skip[1]:
+                continue
+            elif not w.isHidden():
+                used += max(w.sizeHint().width(), w.minimumWidth())
+        sp = lay.spacing()
+        used += (sp if sp >= 0 else 6) * max(0, n - 1)
+        return max(0, total - used - 6)
+
+    def _fit_currency_badge(self):
+        badge = getattr(self, "currency_badge", None)
+        if badge is None:
+            return
+        full = getattr(self, "_currency_full_text", "") or badge.text()
+        fm = badge.fontMetrics()
+        need = fm.horizontalAdvance(full) + 16 + 8
+        ext = badge.maximumWidth()
+        external = ext < 10000 and ext != getattr(self, "_cur_w_set", -1)
+        if external:
+            w = min(max(need, 140), ext)
+        else:
+            room = self._header_room()
+            w = max(min(need, 140), min(max(need, 140), 280, room))
+            badge.setFixedWidth(w)
+            self._cur_w_set = w
+        shown = full if need <= w else fm.elidedText(full, Qt.ElideRight, max(24, w - 20))
+        if badge.text() != shown:
+            badge.setText(shown)
+        if not external:
+            self._fit_char_label()
+
+    def _fit_char_label(self):
+        lab = getattr(self, "char_label", None)
+        if lab is None:
+            return
+        full = getattr(self, "_char_full_text", "") or lab.text()
+        lab.setToolTip(full)
+        cur = getattr(self, "currency_badge", None)
+        cw = cur.width() if (cur is not None and cur.isVisible()) else (cur.minimumWidth() if cur is not None else 0)
+        cw = max(cw, getattr(self, "_cur_w_set", 0)) if cur is not None else 0
+        avail = max(0, self._header_room() - cw - 10)
+        fm = lab.fontMetrics()
+        w = min(avail, fm.horizontalAdvance(full) + 4)
+        lab.setFixedWidth(max(0, w))
+        lab.setText(fm.elidedText(full, Qt.ElideRight, max(0, w)) if fm.horizontalAdvance(full) > w else full)
+
+    def _refresh_currency(self):
+        from wurmcompanion.core.info.currency import HINT, format_as_of, format_coins, format_marks
+        cur = getattr(getattr(self.ctl, "info", None), "currency", None)
+        badge = self.currency_badge
+        if not cur or (cur.irons is None and cur.marks is None and cur.rift is None):
+            self._currency_full_text = "Bank —"
+            badge.setToolTip(HINT)
+            self._fit_currency_badge()
+            return
+        bits = []
+        if cur.irons is not None:
+            bits.append(format_coins(cur.irons))
+        if cur.marks is not None:
+            bits.append("%s mk" % format_marks(cur.marks))
+        if cur.rift is not None:
+            bits.append("%s rp" % format_marks(cur.rift))
+        full = "  ·  ".join(bits) if bits else "Bank —"
+        self._currency_full_text = full
+        tip = full
+        asof = format_as_of(cur.as_of())
+        if asof:
+            tip += "\n" + asof
+        badge.setToolTip(tip + "\n" + HINT)
+        self._fit_currency_badge()
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self._fit_currency_badge()
+        self._fit_char_label()
+
+    # ------------------------------------------------------------------ once a second
+    def _tick(self):
+        s = self.ctl.settings
+        self._char_full_text = s.character or "no character chosen"
+        self._fit_char_label()
+        self._refresh_currency()
+        tools = getattr(self.ctl, "tools", None)
+        if tools is not None:
+            tools.tick()
+            if self.tools_tab is not None and self.tabs.currentWidget() is self.holders["Tools"]:
+                self.tools_tab.refresh()
+        for n in list(getattr(self.ctl, "notices", []))[-1:]:
+            if getattr(self, "_last_notice", "") != n:
+                self._last_notice = n
+                self.statusBar().showMessage(n, 10000)
+
+    def _on_tools_alert(self, title: str, text: str):
+        """A Tools timer / log alert fired: status bar + Windows notification.  Never touches the game."""
+        self.statusBar().showMessage("%s - %s" % (title, text), 15000)
+        try:
+            from PySide6.QtWidgets import QApplication, QSystemTrayIcon
+            from wurmcompanion.core.alarm import toasts_muted
+            if toasts_muted():
+                return
+            QApplication.alert(self, 0)
+            if QSystemTrayIcon.isSystemTrayAvailable():
+                if self.tray is None:
+                    self.tray = QSystemTrayIcon(self.windowIcon(), self)
+                self.tray.show()
+                self.tray.showMessage("%s - %s" % (TITLE, title), text, QSystemTrayIcon.Information, 10000)
+        except Exception:
+            pass
+
+    def closeEvent(self, ev):
+        self.timer.stop()
+        if self.map_tab is not None:
+            try:
+                self.map_tab.save_view_state()
+            except Exception:
+                pass
+        self.ctl.shutdown()
+        super().closeEvent(ev)

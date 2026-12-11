@@ -1,0 +1,1551 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map width="36" height="46">
+ <tile height="92.0" x="18" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="18" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="18" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="BOTTOM_RIGHT" rotation="3.8005280704311137" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="0.41767698206514464" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="1.1416702674548493" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="MIDDLE_CENTER" rotation="2.9883000076697575" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="3.018016834548542" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemon" position="MIDDLE_CENTER" rotation="3.913491029116019" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="19" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="19" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="19" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="142.0" x="19" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleS" position="MIDDLE_CENTER" rotation="1.919710696878989" />
+  </level>
+ </tile>
+ <tile height="142.0" x="19" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="40">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="39">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="38">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="37">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="36">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="35">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="34">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="33">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="32">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="31">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="30">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="20" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="20" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="20" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="20" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="20" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <vWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="142.0" x="20" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_LEFT" rotation="3.728621745060221" />
+   <vWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+   <vWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="3.698633675899734" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="MIDDLE_RIGHT" rotation="2.798480928395752" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="olive" position="BOTTOM_RIGHT" rotation="4.981969325687863" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="0.17064055106900708" />
+  </level>
+ </tile>
+ <tile height="92.0" x="21" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="21" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="21" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="21" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="21" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="BOTTOM_RIGHT" rotation="3.6564356975616352" />
+  </level>
+ </tile>
+ <tile height="142.0" x="21" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="1.7369492543809584" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.164051894412301" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_LEFT" rotation="3.2236847147814984" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="22" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="22" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="92.0" x="22" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="22" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="22" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="TOP_RIGHT" rotation="3.881072932488268" />
+  </level>
+ </tile>
+ <tile height="142.0" x="22" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="1.6652624640644607" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="4.455909162248889" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="4.861521014648754" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="102.0" x="23" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="102.0" x="23" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="102.0" x="23" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="23" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="23" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="23" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.0725901847615336" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="39">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="38">
+  <ground id="pd" />
+  <level value="0">
+   <hWall id="dsrArch" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="37">
+  <ground id="sl" />
+  <level value="0">
+   <vWall id="dslArch" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="36">
+  <ground id="ssl" />
+  <level value="0">
+   <vWall id="dsArch" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="35">
+  <ground id="sl" />
+  <level value="0">
+   <hWall id="dslArch" reversed="true" />
+   <vWall id="dsrArch" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="112.0" x="24" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="112.0" x="24" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="112.0" x="24" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="24" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="24" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_LEFT" rotation="3.4876503541071053" />
+  </level>
+ </tile>
+ <tile height="142.0" x="24" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="39">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="38">
+  <ground id="pd" />
+  <level value="0">
+   <hWall id="dsBars" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="36">
+  <ground id="sl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="35">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="dsBars" reversed="true" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="122.0" x="25" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="122.0" x="25" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="122.0" x="25" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="25" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="25" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="25" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="39">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="38">
+  <ground id="pd" />
+  <level value="0">
+   <hWall id="dsBars" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="37">
+  <ground id="sl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="36">
+  <ground id="ssl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="35">
+  <ground id="sl" />
+  <level value="0">
+   <hWall id="dsBars" reversed="true" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="132.0" x="26" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="132.0" x="26" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="132.0" x="26" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="26" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="26" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="26" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherryB" position="MIDDLE_CENTER" rotation="3.353137217831704" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="39">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="38">
+  <ground id="pd" />
+  <level value="0">
+   <hWall id="dsBars" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="36">
+  <ground id="sl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="35">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="dsBars" reversed="true" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="137.0" x="27" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="137.0" x="27" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="137.0" x="27" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="27" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="27" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="2.330215393392527" />
+  </level>
+ </tile>
+ <tile height="142.0" x="27" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="27" y="39">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="38">
+  <ground id="pd" />
+  <level value="0">
+   <hWall id="dsBars" />
+  </level>
+ </tile>
+ <tile height="152.0" x="27" y="37">
+  <ground id="sl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="27" y="36">
+  <ground id="ssl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="27" y="35">
+  <ground id="sl" />
+  <level value="0">
+   <hWall id="dsBars" reversed="true" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="27" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="28" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="28" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="28" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="28" y="43">
+  <ground id="mb" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="28" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="28" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="MIDDLE_LEFT" rotation="4.174250484677687" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="40">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="39">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="38">
+  <ground id="pd" />
+  <level value="0">
+   <hWall id="dslArch" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="36">
+  <ground id="sl" />
+  <level value="0" />
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="35">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="dsrArch" reversed="true" />
+  </level>
+  <level value="1">
+   <roof id="sRoof" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="29" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="29" y="45">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="29" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="29" y="43">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="29" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="4.608752652543809" />
+  </level>
+ </tile>
+ <tile height="142.0" x="29" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="40">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="39">
+  <ground id="mb" />
+  <level value="0">
+   <hWall id="stsFence" />
+   <vWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="38">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="37">
+  <ground id="sl" />
+  <level value="0">
+   <vWall id="dsrArch" reversed="true" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="36">
+  <ground id="ssl" />
+  <level value="0">
+   <vWall id="dsArch" reversed="true" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="35">
+  <ground id="sl" />
+  <level value="0">
+   <vWall id="dslArch" reversed="true" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="34">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="33">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="32">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="31">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="30">
+  <ground id="pd" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="30" y="46">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="30" y="45">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="30" y="44">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="30" y="43">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="30" y="42">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="30" y="41">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="30" y="40">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="39">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="wPlan" />
+  </level>
+ </tile>
+ <tile height="152.0" x="30" y="38">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="wPlan" reversed="true" />
+   <vWall id="wPlan" />
+  </level>
+ </tile>
+ <tile height="152.0" x="30" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="36">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="35">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="34">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="33">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="32">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="31">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="30">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="46">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="45">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="44">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="43">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="31" y="42">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="41">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="40">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="39">
+  <ground id="ssl2" />
+  <level value="0">
+   <hWall id="wPlan" />
+  </level>
+ </tile>
+ <tile height="152.0" x="31" y="38">
+  <ground id="ssl2" />
+  <level value="0">
+   <hWall id="wPlan" reversed="true" />
+  </level>
+ </tile>
+ <tile height="152.0" x="31" y="37">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="36">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="35">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="34">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="33">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="32">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="31">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="30">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="46">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="45">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="44">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="43">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="32" y="42">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="41">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="40">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="39">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="wPlan" />
+  </level>
+ </tile>
+ <tile height="152.0" x="32" y="38">
+  <ground id="ssl" />
+  <level value="0">
+   <hWall id="wPlan" reversed="true" />
+  </level>
+ </tile>
+ <tile height="152.0" x="32" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="36">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="35">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="34">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="33">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="32">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="31">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="30">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="45">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="43">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="33" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.9541007418623244" />
+  </level>
+ </tile>
+ <tile height="142.0" x="33" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="40">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="39">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="0.10926987829636611" />
+   <vWall id="wPlan" reversed="true" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="2.3184931681462992" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="5.398153939971464" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="34" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="34" y="45">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="34" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="34" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleB" position="MIDDLE_CENTER" rotation="6.085675224620638" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="34" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="34" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.9972550759829253" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="40">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="3.095043969116378" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.2047662616743184" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.0526041707803504" />
+  </level>
+ </tile>
+ <tile height="142.0" x="35" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="35" y="45">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="35" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="35" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="35" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="TOP_RIGHT" rotation="3.5043211177594507" />
+  </level>
+ </tile>
+ <tile height="142.0" x="35" y="41">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="40">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="4.334858401374104" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="0.3017631230647189" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="fir" position="MIDDLE_CENTER" rotation="5.666388999776691" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="3.3950081014744513" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="36" y="46">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="36" y="45">
+  <ground id="msl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="36" y="44">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="36" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="mapleS" position="MIDDLE_CENTER" rotation="4.962293476193158" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="36" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="36" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="1.053610972608905" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="40">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="5.528914483080681" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="2.8174744152943987" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="4.395446293654207" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+</map>

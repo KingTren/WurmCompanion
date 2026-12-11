@@ -1,0 +1,20 @@
+Copyright (c) 2026 TheArchitect. All rights reserved.
+
+Wurm Companion's source code is published so people can read it and see
+how it works. No license is granted to copy, modify, redistribute,
+sublicense, or sell this software or any part of it, in source or compiled
+form, without prior written permission from the copyright holder.
+
+You may download and run the official release for your own personal use.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Third-party components keep their own licenses, listed in docs/THIRD_PARTY.md.
+
+Wurm Companion is a fan-made tool and is not affiliated with or endorsed by
+the makers of Wurm Online.

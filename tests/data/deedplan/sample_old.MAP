@@ -1,0 +1,1533 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map width="36" height="46">
+ <tile height="99.0" x="18" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="MIDDLE_LEFT" rotation="6.155323383550234" />
+  </level>
+ </tile>
+ <tile height="99.0" x="18" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="18" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="18" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedarB" position="TOP_CENTER" rotation="0.4888824266580134" />
+  </level>
+ </tile>
+ <tile height="117.0" x="18" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="126.0" x="18" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="136.0" x="18" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedarB" position="MIDDLE_LEFT" rotation="1.5655558114249406" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="MIDDLE_CENTER" rotation="2.179376442498339" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedarB" position="BOTTOM_RIGHT" rotation="0.36846382754200907" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pineB" position="TOP_RIGHT" rotation="1.9194196487554294" />
+  </level>
+ </tile>
+ <tile height="142.0" x="18" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="18" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="19" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="19" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="19" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="109.0" x="19" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="114.0" x="19" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="125.0" x="19" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="TOP_CENTER" rotation="4.982562666140816" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="132.0" x="19" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedarB" position="MIDDLE_CENTER" rotation="2.0549368326704984" />
+  </level>
+ </tile>
+ <tile height="142.0" x="19" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="BOTTOM_CENTER" rotation="0.34238644265514645" />
+  </level>
+ </tile>
+ <tile height="142.0" x="19" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="BOTTOM_LEFT" rotation="2.923000486752" />
+  </level>
+ </tile>
+ <tile height="142.0" x="19" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="19" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_CENTER" rotation="3.4545304889340267" />
+  </level>
+ </tile>
+ <tile height="142.0" x="19" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="20" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="TOP_CENTER" rotation="6.001235233106719" />
+  </level>
+ </tile>
+ <tile height="99.0" x="20" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="99.0" x="20" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="119.0" x="20" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="123.0" x="20" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="TOP_RIGHT" rotation="6.0821091507981775" />
+  </level>
+ </tile>
+ <tile height="122.0" x="20" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="127.0" x="20" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="129.0" x="20" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="TOP_LEFT" rotation="0.2442729337150074" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="MIDDLE_LEFT" rotation="3.3246399256402124" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_CENTER" rotation="4.502255696976989" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="BOTTOM_LEFT" rotation="5.126461392255404" />
+  </level>
+ </tile>
+ <tile height="152.0" x="20" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="20" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="MIDDLE_CENTER" rotation="5.459179567551878" />
+  </level>
+ </tile>
+ <tile height="105.0" x="21" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="105.0" x="21" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="105.0" x="21" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="120.0" x="21" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_CENTER" rotation="3.6619560346708506" />
+  </level>
+ </tile>
+ <tile height="121.0" x="21" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="121.0" x="21" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="126.0" x="21" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pineB" position="BOTTOM_LEFT" rotation="0.7579131522151463" />
+  </level>
+ </tile>
+ <tile height="134.0" x="21" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemonB" position="MIDDLE_CENTER" rotation="1.698176543051504" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="MIDDLE_CENTER" rotation="6.116054387514871" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pineB" position="BOTTOM_CENTER" rotation="0.8564246831420448" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="21" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="TOP_RIGHT" rotation="5.037321364292188" />
+  </level>
+ </tile>
+ <tile height="152.0" x="21" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="111.0" x="22" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pineB" position="MIDDLE_RIGHT" rotation="3.467378997924802" />
+  </level>
+ </tile>
+ <tile height="111.0" x="22" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="111.0" x="22" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="117.0" x="22" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="120.0" x="22" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="124.0" x="22" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="TOP_RIGHT" rotation="5.076483464668772" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="130.0" x="22" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="134.0" x="22" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="MIDDLE_CENTER" rotation="1.3949595343468684" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_LEFT" rotation="6.001415830235892" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="MIDDLE_RIGHT" rotation="5.911187721408428" />
+  </level>
+ </tile>
+ <tile height="152.0" x="22" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="22" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="BOTTOM_CENTER" rotation="3.1667197099022477" />
+  </level>
+ </tile>
+ <tile height="117.0" x="23" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="117.0" x="23" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="117.0" x="23" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="117.0" x="23" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="118.0" x="23" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="TOP_RIGHT" rotation="0.1709891021986328" />
+  </level>
+ </tile>
+ <tile height="124.0" x="23" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="134.0" x="23" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="134.0" x="23" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="olea" position="TOP_LEFT" rotation="1.1119769979311291" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="grape" position="TOP_RIGHT" rotation="2.1817581877185006" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="BOTTOM_RIGHT" rotation="1.7310772829417511" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_RIGHT" rotation="0.14389629122036018" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="23" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchS" position="BOTTOM_RIGHT" rotation="1.7002627080135555" />
+  </level>
+ </tile>
+ <tile height="152.0" x="23" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="123.0" x="24" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="123.0" x="24" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="123.0" x="24" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="116.0" x="24" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="BOTTOM_LEFT" rotation="0.5951792526507773" />
+  </level>
+ </tile>
+ <tile height="119.0" x="24" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="127.0" x="24" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="136.0" x="24" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_LEFT" rotation="2.8699266104905625" />
+  </level>
+ </tile>
+ <tile height="136.0" x="24" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="BOTTOM_CENTER" rotation="1.537534654519956" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="TOP_CENTER" rotation="1.6605550775052724" />
+  </level>
+ </tile>
+ <tile height="152.0" x="24" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="24" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="129.0" x="25" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="TOP_LEFT" rotation="5.8877975961793245" />
+  </level>
+ </tile>
+ <tile height="129.0" x="25" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="129.0" x="25" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="117.0" x="25" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="123.0" x="25" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_LEFT" rotation="4.544804408037354" />
+  </level>
+ </tile>
+ <tile height="131.0" x="25" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="138.0" x="25" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="138.0" x="25" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_CENTER" rotation="1.642252882348524" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_RIGHT" rotation="2.185044530768559" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="TOP_RIGHT" rotation="2.02286723155138" />
+  </level>
+ </tile>
+ <tile height="152.0" x="25" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="25" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="135.0" x="26" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="135.0" x="26" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="135.0" x="26" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="123.0" x="26" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="BOTTOM_CENTER" rotation="2.0083395522667034" />
+  </level>
+ </tile>
+ <tile height="130.0" x="26" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="134.0" x="26" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="TOP_RIGHT" rotation="4.725976064758535" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="138.0" x="26" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="138.0" x="26" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="BOTTOM_RIGHT" rotation="2.570240246570836" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_LEFT" rotation="1.850327464481703" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="BOTTOM_RIGHT" rotation="4.710441453656098" />
+  </level>
+ </tile>
+ <tile height="152.0" x="26" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="26" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="141.0" x="27" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemon" position="MIDDLE_CENTER" rotation="4.19905688230591" />
+  </level>
+ </tile>
+ <tile height="141.0" x="27" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="141.0" x="27" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="131.0" x="27" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="135.0" x="27" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="TOP_LEFT" rotation="1.1007576473671175" />
+  </level>
+ </tile>
+ <tile height="136.0" x="27" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="27" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="BOTTOM_LEFT" rotation="2.8644482247760763" />
+  </level>
+ </tile>
+ <tile height="142.0" x="27" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="TOP_CENTER" rotation="1.3382723970000603" />
+  </level>
+ </tile>
+ <tile height="152.0" x="27" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="27" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="28" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="28" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="28" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="137.0" x="28" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_RIGHT" rotation="1.9513074237241081" />
+  </level>
+ </tile>
+ <tile height="140.0" x="28" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="28" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pineS" position="TOP_LEFT" rotation="1.8628408850330953" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="28" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherryS" position="BOTTOM_LEFT" rotation="5.441399970415339" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="TOP_LEFT" rotation="1.9645153377049196" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="MIDDLE_LEFT" rotation="5.386572095936602" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchS" position="BOTTOM_CENTER" rotation="4.508290264673481" />
+  </level>
+ </tile>
+ <tile height="152.0" x="28" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="28" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="29" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedar" position="MIDDLE_CENTER" rotation="4.422681554190936" />
+  </level>
+ </tile>
+ <tile height="147.0" x="29" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="29" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="143.0" x="29" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="144.0" x="29" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="29" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="29" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="BOTTOM_RIGHT" rotation="4.939813502248926" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_RIGHT" rotation="0.8549372941528605" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="35">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="34">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pineB" position="TOP_CENTER" rotation="0.8797490853222707" />
+  </level>
+ </tile>
+ <tile height="152.0" x="29" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="29" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="30" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="30" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="30" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="145.0" x="30" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="144.0" x="30" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="MIDDLE_LEFT" rotation="4.861116086447395" />
+  </level>
+ </tile>
+ <tile height="142.0" x="30" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="MIDDLE_LEFT" rotation="2.7355063644387214" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="30" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="BOTTOM_CENTER" rotation="4.224477512188437" />
+  </level>
+ </tile>
+ <tile height="152.0" x="30" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_LEFT" rotation="2.4464552116284173" />
+  </level>
+ </tile>
+ <tile height="152.0" x="30" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="fir" position="MIDDLE_CENTER" rotation="3.541052398117441" />
+  </level>
+ </tile>
+ <tile height="152.0" x="30" y="35">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="34">
+  <ground id="mb" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="30" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="31" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="MIDDLE_LEFT" rotation="4.789495039282951" />
+  </level>
+ </tile>
+ <tile height="147.0" x="31" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="145.0" x="31" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="43">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="42">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="31" y="41">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="31" y="40">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="39">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="38">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="36">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="35">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="34">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="33">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="32">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="31">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="31" y="30">
+  <ground id="ssl2" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="32" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="32" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="145.0" x="32" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="43">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="42">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="32" y="41">
+  <ground id="ssl" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="32" y="40">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="39">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="38">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="37">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="36">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="35">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="34">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="33">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="32">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="31">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="32" y="30">
+  <ground id="ssl" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="33" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_CENTER" rotation="5.628299815108363" />
+  </level>
+ </tile>
+ <tile height="147.0" x="33" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="145.0" x="33" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="33" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="MIDDLE_RIGHT" rotation="5.932181218253716" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="33" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_CENTER" rotation="4.668182959878584" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemon" position="MIDDLE_CENTER" rotation="0.44004812279562755" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <vWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <vWall id="wFenceG" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="TOP_LEFT" rotation="1.6713743812652728" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_RIGHT" rotation="0.4857838787020289" />
+  </level>
+ </tile>
+ <tile height="152.0" x="33" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="33" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="MIDDLE_CENTER" rotation="3.1760238001209458" />
+  </level>
+ </tile>
+ <tile height="147.0" x="34" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="BOTTOM_LEFT" rotation="5.984713252958673" />
+  </level>
+ </tile>
+ <tile height="147.0" x="34" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="34" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="136.0" x="34" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="137.0" x="34" y="42">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cedarB" position="MIDDLE_LEFT" rotation="5.398288663860062" />
+  </level>
+ </tile>
+ <tile height="138.0" x="34" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="34" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_CENTER" rotation="1.2253567666993377" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemon" position="MIDDLE_CENTER" rotation="4.319819223943687" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="firS" position="MIDDLE_CENTER" rotation="1.1226765397027108" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="33">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemonB" position="MIDDLE_CENTER" rotation="5.3943639953188045" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="32">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="34" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="TOP_RIGHT" rotation="4.283793886200647" />
+  </level>
+ </tile>
+ <tile height="152.0" x="34" y="30">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="35" y="46">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="35" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="35" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="140.0" x="35" y="43">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="140.0" x="35" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="139.0" x="35" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <object id="firB" position="MIDDLE_CENTER" rotation="4.609391802894517" />
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="35" y="40">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="39">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="BOTTOM_RIGHT" rotation="2.4304959957101024" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="38">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="37">
+  <ground id="gr" />
+  <level value="0">
+   <object id="appB" position="MIDDLE_CENTER" rotation="3.9174598749934457" />
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="36">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="35">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cam" position="MIDDLE_LEFT" rotation="3.5301136316915662" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="34">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <object id="pine" position="TOP_CENTER" rotation="4.031094093961292" />
+  </level>
+ </tile>
+ <tile height="152.0" x="35" y="31">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="35" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="TOP_LEFT" rotation="4.993492974470082" />
+  </level>
+ </tile>
+ <tile height="147.0" x="36" y="46">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="TOP_RIGHT" rotation="2.096428058825978" />
+  </level>
+ </tile>
+ <tile height="147.0" x="36" y="45">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="147.0" x="36" y="44">
+  <ground id="cs" />
+  <level value="0" />
+ </tile>
+ <tile height="142.0" x="36" y="43">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="MIDDLE_CENTER" rotation="5.987350288925188" />
+  </level>
+ </tile>
+ <tile height="140.0" x="36" y="42">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="136.0" x="36" y="41">
+  <ground id="gr" />
+  <level value="0">
+   <hBorder id="bkdl" />
+  </level>
+ </tile>
+ <tile height="142.0" x="36" y="40">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birch" position="BOTTOM_RIGHT" rotation="0.6005560632129339" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="39">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="38">
+  <ground id="gr" />
+  <level value="0">
+   <object id="birchB" position="BOTTOM_LEFT" rotation="2.1761876522317385" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="37">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="36">
+  <ground id="gr" />
+  <level value="0">
+   <object id="lemon" position="MIDDLE_CENTER" rotation="0.5661121899072313" />
+   <hWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="35">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="34">
+  <ground id="gr" />
+  <level value="0">
+   <object id="maple" position="MIDDLE_CENTER" rotation="5.99344462429094" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="33">
+  <ground id="gr" />
+  <level value="0" />
+ </tile>
+ <tile height="152.0" x="36" y="32">
+  <ground id="gr" />
+  <level value="0">
+   <vWall id="wFenceG" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="31">
+  <ground id="gr" />
+  <level value="0">
+   <object id="cherry" position="MIDDLE_CENTER" rotation="3.8868722152065183" />
+   <vWall id="wFence" />
+  </level>
+ </tile>
+ <tile height="152.0" x="36" y="30">
+  <ground id="gr" />
+  <level value="0">
+   <hWall id="wFence" />
+  </level>
+ </tile>
+</map>

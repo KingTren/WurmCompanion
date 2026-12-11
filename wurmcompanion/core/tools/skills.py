@@ -1,0 +1,154 @@
+"""Skill tracker: every '<Skill> increased by <d> to <v>' line (the _Skills log, VERIFIED format) -> per-skill history,
+gains per hour, time to the next whole level, and a chart series.  History can be back-filled from the _Skills log files
+('Logging started YYYY-MM-DD' header lines give the date; VERIFIED)."""
+from __future__ import annotations
+
+import collections
+import glob
+import math
+import os
+import re
+import time
+from typing import Callable, Deque, Dict, List, Optional, Tuple
+
+from ..events import SKILL_RE, Event, Kind
+from .store import JsonFile
+
+MAX_POINTS = 4000                  # per skill on disk / in memory
+_START_RE = re.compile(r"^Logging started (\d{4})-(\d\d)-(\d\d)")
+_LINE_RE = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\s?(.*?)\s*$")
+
+
+class Skill:
+    def __init__(self, name: str):
+        self.name = name
+        self.points: Deque[Tuple[float, float]] = collections.deque(maxlen=MAX_POINTS)   # (epoch, value)
+        self.session_gain = 0.0
+        self.session_start: Optional[float] = None
+
+    @property
+    def value(self) -> float:
+        return self.points[-1][1] if self.points else 0.0
+
+    def add(self, ts: float, value: float, delta: float, live: bool):
+        if self.points and ts < self.points[-1][0]:
+            return False                                   # older than what we have (back-fill overlap)
+        if self.points and ts == self.points[-1][0] and abs(value - self.points[-1][1]) < 1e-9:
+            return False
+        self.points.append((ts, value))
+        if live:
+            if self.session_start is None:
+                self.session_start = ts
+            self.session_gain += delta
+        return True
+
+    def rate(self, now: float, window: float = 3600.0) -> float:
+        """Skill points per hour over the last ``window`` seconds (the value change between the first and the last point)."""
+        pts = [p for p in self.points if p[0] >= now - window]
+        if len(pts) < 2:
+            return 0.0
+        dt = pts[-1][0] - pts[0][0]
+        if dt < 60:
+            return 0.0
+        return (pts[-1][1] - pts[0][1]) * 3600.0 / dt
+
+    def time_to_next(self, now: float, window: float = 3600.0) -> Optional[float]:
+        r = self.rate(now, window)
+        if r <= 0:
+            return None
+        target = math.floor(self.value) + 1
+        return (target - self.value) / r * 3600.0
+
+    def series(self, since: float = 0.0) -> List[Tuple[float, float]]:
+        return [p for p in self.points if p[0] >= since]
+
+
+class SkillTracker:
+    def __init__(self, path: str = "", clock: Callable[[], float] = time.time):
+        self.clock = clock
+        self.file = JsonFile(path, clock)
+        self.skills: Dict[str, Skill] = {}
+        self.stamp = 0.0
+        d = self.file.load({}) if path else {}
+        for name, pts in (d.get("skills") or {}).items():
+            s = self.skills.setdefault(name, Skill(name))
+            for ts, v in pts[-MAX_POINTS:]:
+                s.points.append((float(ts), float(v)))
+
+    def to_dict(self) -> dict:
+        return {"version": 1, "skills": {n: [list(p) for p in s.points] for n, s in self.skills.items()}}
+
+    def save(self, force: bool = False):
+        return self.file.maybe_save(self.to_dict, force)
+
+    def feed(self, ev: Event) -> bool:
+        if ev.kind != Kind.SKILL_GAIN:
+            return False
+        name, delta, value = ev.data["skill"].strip(), float(ev.data["delta"]), float(ev.data["value"])
+        s = self.skills.setdefault(name, Skill(name))
+        ok = s.add(self._stamp_of(ev), value, delta, live=True)
+        if ok:
+            self.file.dirty = True
+            self.stamp = self.clock()
+            self.save()
+        return ok
+
+    def _stamp_of(self, ev: Event) -> float:
+        """The line's own [hh:mm:ss] on today's date (so live points and back-filled points are identical)."""
+        now = self.clock()
+        if not ev.hms:
+            return now
+        lt = time.localtime(now)
+        ts = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, ev.hms[0], ev.hms[1], ev.hms[2], 0, 0, -1))
+        if ts > now + 120:                  # line from before midnight read just after it
+            ts -= 86400
+        if now - ts > 6 * 3600:             # clock/odd stamps: trust the clock instead
+            ts = now
+        return float(ts)
+
+    def backfill(self, log_dir: str) -> int:
+        """Read every _Skills.*.txt in the log folder and merge it into the history.  Returns how many new points were added."""
+        found: Dict[str, set] = {}
+        for path in sorted(glob.glob(os.path.join(log_dir, "_Skills.*.txt"))):
+            day = None
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    lines = f.read().splitlines()
+            except OSError:
+                continue
+            for ln in lines:
+                m = _START_RE.match(ln)
+                if m:
+                    day = tuple(int(v) for v in m.groups()); continue
+                m = _LINE_RE.match(ln)
+                if not m or day is None:
+                    continue
+                sm = SKILL_RE.match(m.group(4))
+                if not sm:
+                    continue
+                ts = time.mktime((day[0], day[1], day[2], int(m.group(1)), int(m.group(2)), int(m.group(3)), 0, 0, -1))
+                found.setdefault(sm.group("skill").strip(), set()).add((float(ts), float(sm.group("value"))))
+        n = 0
+        for name, pts in found.items():
+            s = self.skills.setdefault(name, Skill(name))
+            have = set(s.points)
+            new = pts - have
+            if new:
+                n += len(new)
+                merged = sorted(have | pts)[-MAX_POINTS:]
+                s.points.clear(); s.points.extend(merged)
+        if n:
+            self.file.dirty = True
+            self.save(force=True)
+            self.stamp = self.clock()
+        return n
+
+    def table(self, now: Optional[float] = None) -> List[dict]:
+        now = self.clock() if now is None else now
+        rows = []
+        for s in self.skills.values():
+            ttl = s.time_to_next(now)
+            rows.append({"skill": s.name, "value": s.value, "session_gain": s.session_gain, "per_hour": s.rate(now),
+                         "next_level": math.floor(s.value) + 1, "eta_seconds": ttl, "last": s.points[-1][0] if s.points else 0})
+        rows.sort(key=lambda r: (-r["session_gain"], -r["last"]))
+        return rows

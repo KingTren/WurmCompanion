@@ -1,0 +1,41 @@
+[14:34:58] You start to work with the stone chisel on the shards.
+[14:35:03] You create a marble brick.
+[14:35:03] You start to work with the stone chisel on the shards.
+[14:35:08] This could very well work next time, but the marble brick is useless.
+[14:35:08] You start to work with the stone chisel on the shards.
+[14:35:14] You create a marble brick.
+[14:36:00] You start to mine forwards.
+[14:36:05] You mine some stone shards.
+[14:36:05] After you finish mining you will start mining again.
+[14:36:09] You chip away at the rock.
+[14:36:12] You mine some ore.
+[14:36:20] The wall will break soon.
+[14:36:30] Ottocraziac mines some stone shards.
+[14:36:31] Ottocraziac starts to mine forwards.
+[14:37:00] You start improving the forge.
+[14:37:10] You improve the forge a bit.
+[14:37:20] You start chipping the forge.
+[14:37:30] You damage the forge a little.
+[14:37:31] You start repairing the forge.
+[14:37:40] You repair the forge.
+[14:38:00] You start polishing the branding iron.
+[14:38:05] You need to polish the branding iron with a pelt.
+[14:38:06] You need to temper the branding iron by dipping it in water while it's hot.
+[14:38:07] It could be improved with a log.
+[14:38:08] You damage the door.
+[14:38:09] You repair the low stone wall a bit.
+[14:38:10] You're too busy.
+[14:38:11] You cannot carry that much.
+[14:38:12] You must rest.
+[14:38:13] You feel rested.
+[14:38:14] You have a moment of inspiration...
+[14:38:15] You are too far away to do that.
+[14:38:16] The stone shards doesn't fit.
+[14:38:17] The inventory contains too many items already.
+[14:38:18] You cannot reach the ceiling.
+[14:38:19] 12.5kg of shards isn't enough weight to create a marble slab. Try to combine the shards with a similar object to increase the weight.
+[14:38:20] You need a slate brick.
+[14:38:21] You need to get closer to the dirt.
+[14:38:22] You almost made it, but the slate brick is damaged.
+[14:38:23] The large crate doesn't need repairing.
+[14:38:24] You use some dirt to raise the corner.
