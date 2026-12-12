@@ -23,11 +23,9 @@ web pages (the official server stats and community map data) that you ask it to 
     `https://cadence.yaga.host/` (fallback), `https://wurmmaps.xyz/<server>/heightmap.png` (fallback), and
     `https://wurmmaps.xyz/APIs/marker-delegate.php` only if you turn on the optional WurmMaps disbanded-deeds layer.
 - **No data collection.** It collects no data, sends no telemetry, and has no accounts or sign-in.
-- **Built from this source.** Release exes are built by GitHub Actions from this public source, and each build gets a
-  build-provenance attestation. To check that an exe really came from this repository, install the GitHub CLI and run:
-
-      gh attestation verify WurmCompanion.exe --repo KingTren/WurmCompanion
-
+- **Built from this source.** Releases are built from this public source. Each release lists a SHA-256 checksum
+  and links a VirusTotal report, so you can check the exe you downloaded. A release built by GitHub and signed with a
+  build-provenance attestation is planned for later.
 - **Checksum.** Each release lists the SHA-256 checksum of its exe, and includes a `.sha256` file. To compute it yourself
   on Windows, open PowerShell in the folder with the exe and run:
 

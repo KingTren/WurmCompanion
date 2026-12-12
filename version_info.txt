@@ -2,8 +2,8 @@
 # The version number must match wurmcompanion/__init__.py __version__.
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(2, 0, 0, 0),
-    prodvers=(2, 0, 0, 0),
+    filevers=(2, 0, 1, 0),
+    prodvers=(2, 0, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -18,12 +18,12 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'TheArchitect'),
         StringStruct('FileDescription', 'Wurm Companion - read-only helper for Wurm Online'),
-        StringStruct('FileVersion', '2.0.0'),
+        StringStruct('FileVersion', '2.0.1'),
         StringStruct('InternalName', 'WurmCompanion'),
         StringStruct('LegalCopyright', 'Copyright (c) 2026 TheArchitect. All rights reserved.'),
         StringStruct('OriginalFilename', 'WurmCompanion.exe'),
         StringStruct('ProductName', 'Wurm Companion'),
-        StringStruct('ProductVersion', '2.0.0')])
+        StringStruct('ProductVersion', '2.0.1')])
       ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

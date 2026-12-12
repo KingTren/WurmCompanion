@@ -597,6 +597,8 @@ class Animals:
         self._hint: Tuple[float, str] = (0.0, "")
 
     def line(self, ts, text):
+        if self.records and ts - self.records[-1]["ts"] > 2:
+            self._merge_named()             # the previous examine block has ended
         m = NAME_HINT.match(text)
         if m:
             self._hint = (ts, animal_name(m.group(1)))
@@ -636,7 +638,55 @@ class Animals:
             m = PREG.match(text)
             if m:
                 r["due"] = "%s days" % m.group(1)
+            if COLOUR.match(text) or PARENTS.match(text):
+                self._merge_named()         # the examine block is complete: fold a named animal into its earlier row
 
+
+    UNNAMED = "(unnamed"
+
+    @staticmethod
+    def _is_named(rec: dict) -> bool:
+        n = (rec.get("name") or "").strip()
+        return bool(n) and not n.startswith("(unnamed")
+
+    def _merge_named(self):
+        """A named animal is one row: when it is examined again, the earlier row is updated (last seen and every detail the
+        new examine gives) instead of a new row being added.  Unnamed examines are kept as separate rows."""
+        if len(self.records) < 2:
+            return
+        new = self.records[-1]
+        if not self._is_named(new):
+            return
+        key = new["name"].strip().lower()
+        for i in range(len(self.records) - 2, -1, -1):
+            old = self.records[i]
+            if self._is_named(old) and old["name"].strip().lower() == key:
+                merged = dict(old)
+                for k, v in new.items():
+                    if k == "ts" or (v not in ("", None) and not (k == "species" and v == "animal")):
+                        merged[k] = v
+                del self.records[i]
+                self.records[-1] = merged          # the updated row moves to the end (shown first, newest on top)
+                return
+
+    def collapse_named(self):
+        """Merge named duplicates in the whole list (records rebuilt from the logs; safe to call again)."""
+        out: List[dict] = []
+        for rec in self.records:
+            out.append(rec)
+            if self._is_named(rec):
+                key = rec["name"].strip().lower()
+                for i in range(len(out) - 2, -1, -1):
+                    old = out[i]
+                    if self._is_named(old) and old["name"].strip().lower() == key:
+                        merged = dict(old)
+                        for k, v in rec.items():
+                            if k == "ts" or (v not in ("", None) and not (k == "species" and v == "animal")):
+                                merged[k] = v
+                        del out[i]
+                        out[-1] = merged
+                        break
+        self.records = out
 
 # ================================================================== 7. bank ledger
 CAUSES = [
@@ -917,4 +967,5 @@ class JournalHub:
         with self.lock:
             for a in ("deliveries", "prices", "affinities", "rarity", "animals", "bank", "items", "friends", "deeds", "area"):
                 setattr(self, a, getattr(tmp, a))
+            self.animals.collapse_named()   # named animals examined more than once: one row each
             self.loaded = True

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+- New icon: an iron shield with a forged, glowing W, a hammer and a quill, on a transparent background. It is used for the
+  exe, the window, the taskbar and the tray.
+- Animals: examining the same named creature again now updates its existing row (last seen and any changed details)
+  instead of adding a new line. Unnamed animals are still listed one row per examine. Named duplicates from earlier logs
+  are merged when the logs are read.
+
 ## 2.0.0
 
 - New look: a blackened-iron frame (title banner "WurmCompanion, by KingTren", header, tab bars and status bar) around
