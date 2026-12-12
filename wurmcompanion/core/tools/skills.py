@@ -152,3 +152,83 @@ class SkillTracker:
                          "next_level": math.floor(s.value) + 1, "eta_seconds": ttl, "last": s.points[-1][0] if s.points else 0})
         rows.sort(key=lambda r: (-r["session_gain"], -r["last"]))
         return rows
+
+
+# Skill groups: parent skills and their sub-skills, from the "List of Skills" table on Wurmpedia (Skills), plus the
+# characteristics.  Used only to group the skill list.
+SKILL_GROUPS = {
+    "Characteristics": ["Body", "Body stamina", "Body control", "Body strength", "Mind", "Mind logic", "Mind speed",
+                        "Soul", "Soul depth", "Soul strength"],
+    "Alchemy": ["Alchemy", "Natural substances"],
+    "Archaeology": ["Archaeology", "Restoration"],
+    "Archery": ["Archery", "Long bow", "Reflex bow", "Short bow"],
+    "Axes": ["Axes", "Hatchet", "Huge axe", "Large axe", "Small axe"],
+    "Carpentry": ["Carpentry", "Bowyery", "Fine carpentry", "Fletching", "Ship building", "Toy making"],
+    "Clubs": ["Clubs", "Huge club"],
+    "Cooking": ["Cooking", "Baking", "Beverages", "Butchering", "Dairy food making", "Hot food cooking"],
+    "Fighting": ["Fighting", "Aggressive fighting", "Defensive fighting", "Normal fighting", "Shield bashing", "Taunting",
+                 "Weaponless fighting"],
+    "Hammers": ["Hammers", "Warhammer"],
+    "Healing": ["Healing", "First aid"],
+    "Knives": ["Knives", "Butchering knife", "Carving knife"],
+    "Masonry": ["Masonry", "Stone cutting"],
+    "Mauls": ["Mauls", "Large maul", "Medium maul", "Small maul"],
+    "Miscellaneous items": ["Miscellaneous items", "Hammer", "Pickaxe", "Rake", "Repairing", "Saw", "Scythe", "Shovel",
+                            "Sickle", "Stone chisel"],
+    "Nature": ["Nature", "Animal husbandry", "Animal taming", "Botanizing", "Farming", "Fishing", "Foraging", "Forestry",
+               "Gardening", "Meditating", "Milking", "Papyrusmaking"],
+    "Polearms": ["Polearms", "Halberd", "Long spear", "Staff"],
+    "Religion": ["Religion", "Channeling", "Exorcism", "Prayer", "Faith"],
+    "Shields": ["Shields", "Large metal shield", "Medium metal shield", "Small metal shield", "Large wooden shield",
+                "Medium wooden shield", "Small wooden shield"],
+    "Smithing": ["Smithing", "Weapon smithing", "Blades smithing", "Weapon heads smithing", "Armour smithing",
+                 "Chain armour smithing", "Plate armour smithing", "Shield smithing", "Blacksmithing", "Jewelry smithing",
+                 "Locksmithing", "Metallurgy"],
+    "Swords": ["Swords", "Longsword", "Shortsword", "Two handed sword"],
+    "Tailoring": ["Tailoring", "Cloth tailoring", "Leatherworking"],
+    "Thievery": ["Thievery", "Lockpicking", "Stealing", "Traps"],
+    "Toys": ["Toys", "Puppeteering", "Yoyo"],
+    "War machines": ["War machines", "Catapults", "Trebuchet"],
+}
+_GROUP_OF = {n.lower(): g for g, names in SKILL_GROUPS.items() for n in names}
+
+
+def skill_group(name: str) -> str:
+    """Parent-skill group of a skill; a skill with no parent is its own group; unknown names -> 'Other'."""
+    low = name.strip().lower()
+    if low in _GROUP_OF:
+        return _GROUP_OF[low]
+    return name.strip()[:1].upper() + name.strip()[1:] if low else "Other"
+
+
+def value_at(points, ts: float) -> Optional[float]:
+    """The skill value as of ts (the last recorded point at or before ts), or None."""
+    v = None
+    for t, val in points:
+        if t <= ts:
+            v = val
+        else:
+            break
+    return v
+
+
+def gain_since(points, since: float) -> float:
+    """Skill gained since 'since': the current value minus the value at 'since'.  If the first recorded point is
+    later than 'since' the first recorded value is the baseline."""
+    if not points:
+        return 0.0
+    base = value_at(points, since)
+    if base is None:
+        base = points[0][1]
+    return max(0.0, points[-1][1] - base)
+
+
+def session_starts(all_points, gap: float = 7200.0) -> List[float]:
+    """Start times of play sessions, from the gain times of all skills: a gap of more than 'gap' seconds starts a new one."""
+    starts: List[float] = []
+    prev = None
+    for t in sorted(all_points):
+        if prev is None or t - prev > gap:
+            starts.append(t)
+        prev = t
+    return starts

@@ -616,7 +616,7 @@ class MapTab(QWidget):
         self.empty_err = QLabel(""); self.empty_err.setObjectName("mapemptyerr"); self.empty_err.setWordWrap(True)
         self.empty_err.setAlignment(Qt.AlignCenter); self.empty_err.setVisible(False)
         self.empty_img = QPushButton("or use my own map image..."); self.empty_img.setFlat(True)
-        self.empty_img.setStyleSheet("color:#9ec9ff; border:0; font-size:12px;"); self.empty_img.clicked.connect(self._load_image_dialog)
+        self.empty_img.setStyleSheet("color:#9ec9ff; border:0; font-size:12px; background:transparent;"); self.empty_img.clicked.connect(self._load_image_dialog)
         for w in (self.empty_title, self.empty_lbl, self.empty_prog, self.empty_err):
             ev.addWidget(w)
         ev.addWidget(self.empty_btn, 0, Qt.AlignCenter); ev.addWidget(self.empty_img, 0, Qt.AlignCenter)

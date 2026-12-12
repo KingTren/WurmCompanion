@@ -33,6 +33,16 @@ PRESETS = [
 ]
 
 
+# Cooldown timers (1.1): started from your own event-log lines, kept in timers.json so they survive a restart.
+# (id, name, event kind, default seconds, note).  Prayer uses the minutes the game states; the rest are Wurmpedia figures.
+LOG_COOLDOWNS = [
+    ("cooldown:prayer", "Prayer: faith gain again", "pray_cooldown", 20 * 60, "from the game's own 'again in N minutes' line"),
+    ("cooldown:meditation", "Meditation again", "meditate_ok", 30 * 60,
+     "approximate: 30 min per Wurmpedia (longer after several sessions a day - not tracked)"),
+    ("cooldown:sermon", "Sermon again", "sermon_end", 3 * 3600, "approximate: 3 h per Wurmpedia"),
+]
+
+
 @dataclass
 class Timer:
     name: str
@@ -55,7 +65,9 @@ class TimerManager:
         self.file = JsonFile(path, clock, every=0.0)
         self.timers: List[Timer] = []
         self.stamp = 0.0
-        for d in (self.file.load({}) if path else {}).get("timers", []):
+        saved = self.file.load({}) if path else {}
+        self.cooldowns_on = bool(saved.get("cooldowns_on", True))
+        for d in saved.get("timers", []):
             try:
                 self.timers.append(Timer(**d))
             except TypeError:
@@ -63,7 +75,8 @@ class TimerManager:
 
     def save(self):
         self.file.dirty = True
-        self.file.maybe_save(lambda: {"version": 1, "timers": [asdict(t) for t in self.timers]}, force=True)
+        self.file.maybe_save(lambda: {"version": 1, "cooldowns_on": self.cooldowns_on,
+                                              "timers": [asdict(t) for t in self.timers]}, force=True)
         self.stamp = self.clock()
 
     def add(self, name: str, seconds: float, repeat: bool = False, trigger: str = "", note: str = "", start: bool = True) -> Timer:
@@ -100,7 +113,7 @@ class TimerManager:
         """Log trigger: (re)start matching timers.  Template timers ('{1}') create/restart one timer per match."""
         if ev.source != "event":
             return 0
-        n = 0
+        n = self._cooldowns(ev)
         for t in list(self.timers):
             if not t.trigger:
                 continue
@@ -120,6 +133,34 @@ class TimerManager:
         if n:
             self.save()
         return n
+
+    def set_cooldowns(self, on: bool):
+        self.cooldowns_on = bool(on)
+        if not on:
+            self.timers = [t for t in self.timers if not t.id.startswith("cooldown:")]
+        self.save()
+
+    def _cooldowns(self, ev: Event) -> int:
+        """Prayer / meditation / sermon cooldowns from your own event lines (one fixed timer each, restarted on each line)."""
+        if not self.cooldowns_on:
+            return 0
+        kind = getattr(ev.kind, "value", ev.kind)
+        for tid, name, k, secs, note in LOG_COOLDOWNS:
+            if kind != k:
+                continue
+            if k == "pray_cooldown":
+                try:
+                    secs = int((ev.data or {}).get("minutes")) * 60
+                except (TypeError, ValueError):
+                    pass
+            t = next((x for x in self.timers if x.id == tid), None)
+            if t is None:
+                t = Timer(name, float(secs), False, "", note, id=tid)
+                self.timers.append(t)
+            t.seconds, t.due, t.fired = float(secs), self.clock() + secs, False
+            self.save()
+            return 0
+        return 0
 
     def tick(self) -> List[Timer]:
         """Fire due timers (notify once; repeat ones restart).  Returns the timers fired now."""

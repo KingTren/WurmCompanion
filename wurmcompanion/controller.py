@@ -38,6 +38,13 @@ class CompanionController:
         _alarm.set_muted(bool(settings.mute_sounds))
         self.tools = ToolsHub(persist=save, sound=self._tools_sound, me=settings.character)
         self.listeners.append(self.tools.feed)
+        from wurmcompanion.core.journal import JournalHub
+        from wurmcompanion.core.tools.store import tools_dir
+        self.journal = JournalHub(os.path.join(tools_dir(), "journal.json") if save else "", notify=self._journal_notice)
+        from wurmcompanion.core import areafeed as _areafeed
+        self.journal.area_feed.urls = lambda: _areafeed.feed_urls(self.settings.area_feed_urls)
+        self.journal.area_feed.archive_base = lambda: self.settings.area_archive_base
+        self.listeners.append(self.journal.feed)
         from wurmcompanion.core.info.service import InfoService
         self.info = InfoService(persist=save)
 
@@ -64,6 +71,31 @@ class CompanionController:
         self.restart_tailer()
         if self.settings.tools_backfill:
             self.backfill_skills(background=True)
+        self.backfill_journal(background=True)
+
+    def _journal_notice(self, title: str, text: str):
+        """A friend logged in / a deed disband warning: same sound and popup path as the Tools alerts."""
+        try:
+            self.tools._alert_fired(title, text, True, True)
+        except Exception:
+            pass
+
+    def backfill_journal(self, background: bool = True):
+        """Rebuild the Journal from your own _Event and _Friends logs."""
+        d = self.log_dir
+        if not d or not os.path.isdir(d):
+            return
+        if background:
+            threading.Thread(target=self._journal_backfill, args=(d,), name="JournalBackfill", daemon=True).start()
+        else:
+            self._journal_backfill(d)
+
+    def _journal_backfill(self, d: str):
+        try:
+            self.journal.backfill(d)
+        except Exception:
+            pass
+        self.refresh_area_feed()
 
     def _tools_sound(self):
         if self.settings.tools_sound:
@@ -103,7 +135,7 @@ class CompanionController:
         d = self.log_dir
         if d:
             if os.path.isdir(d):
-                self.tailer = LogTailer(d, self._on_event, watch_pm=True)
+                self.tailer = LogTailer(d, self._on_event, watch_pm=True, channels=self.journal.CHANNELS)
                 self.tailer.start()
             else:
                 self.notices.append("Log folder not found: %s" % d)
@@ -132,7 +164,7 @@ class CompanionController:
             return chk
         old = self.tailer
         try:
-            new = LogTailer(chk.log_dir, self._on_event, watch_pm=True)
+            new = LogTailer(chk.log_dir, self._on_event, watch_pm=True, channels=self.journal.CHANNELS)
             new.start()
         except Exception as e:
             chk.ok, chk.error = False, "Could not start reading %s: %s" % (chk.log_dir, e)
@@ -145,6 +177,7 @@ class CompanionController:
             old.stop()
         self.event_count = 0
         self.last_event_time = 0.0
+        self.backfill_journal(background=True)
         try:
             self.tools.set_character(chk.character)
         except Exception:
@@ -210,3 +243,18 @@ class CompanionController:
         if plan is not None and plan.path and self.settings.deed_file != plan.path:
             self.settings.deed_file = plan.path
             self.save()
+
+    # ---------------------------------------------------------------- Area events: official server message feed
+    def area_servers(self) -> List[str]:
+        from wurmcompanion.core.areafeed import feed_urls
+        if self.journal.user.get("area_all_servers"):
+            return list(feed_urls(self.settings.area_feed_urls))
+        srv = self.journal.area.server
+        return [srv] if srv else []
+
+    def refresh_area_feed(self, force: bool = False):
+        """Fetch the official server message feed(s), at most once every 5 minutes per server."""
+        try:
+            self.journal.area_feed.refresh(self.area_servers(), force=force)
+        except Exception:
+            pass

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 from . import APP_NAME
 
@@ -33,7 +33,13 @@ class CompanionSettings:
     tools_backfill: bool = True             # read old _Skills logs into the skill history on start
     map_mined_ore: bool = True              # count mined ore at the "I'm here" tile on the Map
     map_wurmmaps_disbanded: bool = False    # optional WurmMaps disbanded-flag supplement (off by default)
-    ui_theme: str = "fantasy"               # fantasy (dark forge) | classic
+    ui_theme: str = "forge"                 # forge (default: iron frame, parchment pages) | modern | fantasy | classic
+    # Area events: server -> official server message feed URL.  Empty = the built-in defaults; add or change entries
+    # here to override, e.g. {"cadence": "https://cadence.game.wurmonline.com/battles/server_feed.xml"}
+    area_feed_urls: dict = field(default_factory=dict)
+    # Area events: shared archive base URL (<base>/<server>.json); "" turns the archive off
+    area_archive_base: str = "https://raw.githubusercontent.com/KingTren/wurm-server-feeds/main/data"
+    look_version: int = 3                   # 3 = the forge look exists; older files still on an earlier default switch to it once
 
     @property
     def log_dir(self) -> str:
@@ -53,6 +59,11 @@ class CompanionSettings:
                 for k, v in data.items():
                     if hasattr(s, k) and isinstance(v, type(getattr(s, k))):
                         setattr(s, k, v)
+                if int(data.get("look_version", 1) or 1) < 3:
+                    # one-time move from the earlier default looks to the new default; every look stays in Settings > Look
+                    if s.ui_theme in ("fantasy", "modern"):
+                        s.ui_theme = "forge"
+                    s.look_version = 3
         except (OSError, ValueError):
             pass
         return s

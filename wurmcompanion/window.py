@@ -1,22 +1,25 @@
-"""Wurm Companion main window: header, log source, and the four read-only tabs (Info, Map, Deed, Tools).
+"""Wurm Companion main window: header, log source, and the five read-only tabs (Info, Map, Deed, Tools, Journal).
 
 The tabs are built on first open; this window only reads and never sends input to the game."""
 from __future__ import annotations
 
 import os
+import sys
+import time
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFont, QIcon, QPixmap
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+from PySide6.QtWidgets import (QTableView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
                                QPushButton, QScrollArea, QSizePolicy, QTabWidget, QVBoxLayout, QWidget)
 
 from wurmcompanion.core import paths
 from wurmcompanion.core.gui import theme
+from wurmcompanion.core.gui.forge import ForgeBanner, ForgeCentral, ForgeHeader
 from wurmcompanion.core.gui.widgets import _px
 
-from . import APP_NAME, TITLE, __version__
+from . import TITLE, __version__
 
-TAB_NAMES = ("Info", "Map", "Deed", "Tools")
+TAB_NAMES = ("Info", "Map", "Deed", "Tools", "Journal")
 
 
 def assets_dir() -> str:
@@ -44,8 +47,8 @@ class SettingsDialog(QDialog):
         self.c_sound = QCheckBox("Play a sound for timers and log alerts"); self.c_sound.setChecked(s.tools_sound)
         self.c_back = QCheckBox("Read old _Skills logs into the skill history on start"); self.c_back.setChecked(s.tools_backfill)
         self.c_ore = QCheckBox("Count mined ore at the 'I'm here' tile on the Map"); self.c_ore.setChecked(s.map_mined_ore)
-        self.theme = QComboBox(); self.theme.addItems(["fantasy", "classic"])
-        i = self.theme.findText(s.ui_theme or "fantasy")
+        self.theme = QComboBox(); self.theme.addItems(["forge", "modern", "fantasy", "classic"])
+        i = self.theme.findText(s.ui_theme or "forge")
         self.theme.setCurrentIndex(max(0, i))
         for w in (self.c_mute, self.c_sound, self.c_back, self.c_ore):
             form.addRow(w)
@@ -168,7 +171,7 @@ class CompanionWindow(QMainWindow):
         self.setWindowTitle("%s  -  read-only Wurm Online tools" % TITLE)
         self.resize(1260, 800)
         self.setMinimumSize(1100, 700)
-        central = QWidget(); central.setObjectName("central")
+        central = ForgeCentral()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
@@ -178,6 +181,10 @@ class CompanionWindow(QMainWindow):
         root.addWidget(self.log_source)
 
         self.tabs = QTabWidget(); self.tabs.setObjectName("maintabs"); self.tabs.setDocumentMode(True)
+        self.tabs_wrap = QWidget()                  # gives the Forge look an iron frame around the pages
+        QVBoxLayout(self.tabs_wrap).setContentsMargins(0, 0, 0, 0)
+        self.tabs_wrap.layout().addWidget(self.tabs)
+        central.wrap = self.tabs_wrap
         self.holders = {}
         for name in TAB_NAMES:
             h = QWidget(); h.setObjectName(name.lower() + "holder")
@@ -185,16 +192,11 @@ class CompanionWindow(QMainWindow):
             QVBoxLayout(h).setContentsMargins(*m)
             self.holders[name] = h
             self.tabs.addTab(h, name)
-        self.info_tab = self.map_tab = self.deed_tab = self.tools_tab = None
-        try:
-            from wurmcompanion.core.gui.icons import tab_icon
-            self.tabs.setIconSize(QSize(16, 16))
-            for i, ic in enumerate(("info", "map", "deed", "tools")):
-                self.tabs.setTabIcon(i, tab_icon(ic, theme.ACCENT))
-        except Exception:
-            pass
+        self.info_tab = self.map_tab = self.deed_tab = self.tools_tab = self.journal_tab = None
         self.tabs.currentChanged.connect(self._tab_changed)
-        root.addWidget(self.tabs, 1)
+        root.addWidget(self.tabs_wrap, 1)
+        self._look_applied = ""
+        self._apply_look()
 
         self.statusBar().showMessage("Ready - Wurm Companion only reads; it never sends input to the game.")
         ctl_tools = getattr(ctl, "tools", None)
@@ -206,10 +208,73 @@ class CompanionWindow(QMainWindow):
         self._tick()
         QTimer.singleShot(0, lambda: self._tab_changed(self.tabs.currentIndex()))
 
+    # ------------------------------------------------------------------ look
+    def _apply_look(self):
+        """Things the style sheet cannot do: header banner, frame margins, tab icons (re-run when the look is changed)."""
+        forge = theme.CURRENT == "forge"
+        self._look_applied = theme.CURRENT
+        self.banner.setVisible(forge)
+        self.app_icon_lbl.setVisible(not forge)
+        self.app_name_lbl.setVisible(not forge)
+        self.header_frame.layout().setContentsMargins(*((22, 4, 22, 4) if forge else (22, 12, 22, 12)))
+        m = 10 if forge else 0
+        self.tabs_wrap.layout().setContentsMargins(m, 0, m, m)
+        self.tabs.setDocumentMode(not forge)        # document mode draws no page frame; the Forge look wants the parchment page
+        self.ro_badge.setStyleSheet(theme.badge_style())
+        self.log_source.setStyleSheet(theme.logstrip_qss())
+        for tw in (self.tabs, self.tools_tab, self.journal_tab):
+            self._decorate_tabs(tw)
+        self.centralWidget().update()
+        self._dark_title_bar()
+
+    def _decorate_tabs(self, tw):
+        """Tab icons: iron-and-ember glyphs (anvil, pot, banner, quill, ...) in the Forge look, the plain line icons otherwise."""
+        if tw is None:
+            return
+        try:
+            from wurmcompanion.core.gui.icons import TAB_GLYPHS, glyph_icon, tab_icon
+            forge = theme.CURRENT == "forge"
+            main = tw is self.tabs
+            tw.setIconSize(QSize(18, 18) if forge else QSize(16, 16))
+            for i in range(tw.count()):
+                name = tw.tabText(i)
+                if forge and name in TAB_GLYPHS:
+                    tw.setTabIcon(i, glyph_icon(TAB_GLYPHS[name], "#b3a487", "#2a1204"))
+                elif main:
+                    tw.setTabIcon(i, tab_icon(("info", "map", "deed", "tools", "info")[i % 5], theme.ACCENT))
+                else:
+                    tw.setTabIcon(i, QIcon())
+        except Exception:
+            pass
+
+    def _dark_title_bar(self):
+        """Windows 10/11: ask for a dark caption (iron coloured on Windows 11) so the title bar matches the frame."""
+        if not sys.platform.startswith("win"):
+            return
+        try:
+            import ctypes
+            hwnd = int(self.winId())
+            dwm = ctypes.windll.dwmapi
+            forge = theme.CURRENT == "forge"
+            on = ctypes.c_int(1 if theme.CURRENT != "classic" else 0)
+            for attr in (20, 19):
+                dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(on), ctypes.sizeof(on))
+            if forge:
+                for attr, rgb in ((35, 0x181A1C), (34, 0x103A8A), (36, 0xB8D8E6)):      # caption, border, text (BGR order)
+                    c = ctypes.c_int(rgb)
+                    dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(c), ctypes.sizeof(c))
+        except Exception:
+            pass
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self._dark_title_bar()
+
     # ------------------------------------------------------------------ tabs
     def _tab_changed(self, idx: int):
         name = TAB_NAMES[idx] if 0 <= idx < len(TAB_NAMES) else ""
-        {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab}.get(name, lambda: None)()
+        {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab,
+         "Journal": self.ensure_journal_tab}.get(name, lambda: None)()
 
     def ensure_info_tab(self):
         if self.info_tab is None:
@@ -245,6 +310,7 @@ class CompanionWindow(QMainWindow):
             from wurmcompanion.core.gui.tools_tab import ToolsTab
             self.tools_tab = ToolsTab(self.ctl, parent=self.holders["Tools"])
             self.holders["Tools"].layout().addWidget(self.tools_tab)
+            self._decorate_tabs(self.tools_tab)
         return self.tools_tab
 
     def _show(self, name: str):
@@ -260,6 +326,19 @@ class CompanionWindow(QMainWindow):
     def show_deed(self):
         return self._show("Deed")
 
+    def ensure_journal_tab(self):
+        if self.journal_tab is None:
+            from wurmcompanion.core.gui.journal_tab import JournalTab
+            self.journal_tab = JournalTab(self.ctl, parent=self.holders["Journal"])
+            self.holders["Journal"].layout().addWidget(self.journal_tab)
+            self._decorate_tabs(self.journal_tab)
+        return self.journal_tab
+
+    def show_journal(self, page: str = "deliveries"):
+        t = self._show("Journal")
+        t.show_page(page)
+        return t
+
     def show_tools(self, page: str = "skills"):
         t = self._show("Tools")
         t.show_page(page)
@@ -272,7 +351,7 @@ class CompanionWindow(QMainWindow):
 
     # ------------------------------------------------------------------ header
     def _header(self):
-        h = QFrame(); h.setObjectName("header")
+        h = ForgeHeader(); h.setObjectName("header")
         self.header_frame = h
         lay = QHBoxLayout(h)
         lay.setContentsMargins(22, 12, 22, 12)
@@ -285,11 +364,13 @@ class CompanionWindow(QMainWindow):
         self.app_name_lbl = name
         ver = QLabel("v%s" % __version__); ver.setObjectName("muted")
         self.version_lbl = ver
-        lay.addWidget(ico); lay.addWidget(name); lay.addWidget(ver)
+        self.app_icon_lbl = ico
+        self.banner = ForgeBanner()
+        lay.addWidget(ico); lay.addWidget(self.banner); lay.addWidget(name); lay.addWidget(ver)
         lay.addSpacing(14)
         self.ro_badge = QLabel("READ-ONLY"); self.ro_badge.setObjectName("badge")
         self.ro_badge.setToolTip("Wurm Companion reads your log files and public web pages only.\nIt never sends a key press, a mouse move or a click.")
-        self.ro_badge.setStyleSheet("background:%s33; color:%s;" % (theme.GOOD, theme.GOOD))
+        self.ro_badge.setStyleSheet(theme.badge_style())
         self.ro_badge.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
         self._badge_font(self.ro_badge, 11)
         self._set_badge(self.ro_badge, "READ-ONLY", 20)
@@ -397,8 +478,17 @@ class CompanionWindow(QMainWindow):
         cur = getattr(getattr(self.ctl, "info", None), "currency", None)
         badge = self.currency_badge
         if not cur or (cur.irons is None and cur.marks is None and cur.rift is None):
-            self._currency_full_text = "Bank —"
-            badge.setToolTip(HINT)
+            reads = getattr(getattr(getattr(self.ctl, "journal", None), "bank", None), "readings", None) or []
+            if reads:
+                ts, bal = reads[-1]
+                self._currency_full_text = "Bank " + format_coins(bal)
+                badge.setToolTip("Last bank balance in your event log, %s\n%s"
+                                 % (time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)), HINT))
+                badge.setVisible(True)
+            else:
+                self._currency_full_text = ""
+                badge.setToolTip(HINT)
+                badge.setVisible(False)
             self._fit_currency_badge()
             return
         bits = []
@@ -410,6 +500,7 @@ class CompanionWindow(QMainWindow):
             bits.append("%s rp" % format_marks(cur.rift))
         full = "  ·  ".join(bits) if bits else "Bank —"
         self._currency_full_text = full
+        badge.setVisible(True)
         tip = full
         asof = format_as_of(cur.as_of())
         if asof:
@@ -423,7 +514,33 @@ class CompanionWindow(QMainWindow):
         self._fit_char_label()
 
     # ------------------------------------------------------------------ once a second
+    def _stripe_tables(self):
+        """Modern look: light alternating rows and no gridlines on every table (cheap; only touches new tables)."""
+        modern = theme.CURRENT in ("modern", "forge")
+        seen = getattr(self, "_striped", None)
+        if seen is None:
+            seen = self._striped = {}
+        for t in self.findChildren(QTableView):
+            key = id(t)
+            if seen.get(key) == modern:
+                continue
+            seen[key] = modern
+            t.setAlternatingRowColors(modern)
+            hh = t.horizontalHeader() if hasattr(t, "horizontalHeader") else None
+            if hh is not None:                      # headers line up with the (left-aligned) cell text
+                if modern:
+                    if not hasattr(t, "_wc_hdr_align"):
+                        t._wc_hdr_align = hh.defaultAlignment()
+                    hh.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+                elif hasattr(t, "_wc_hdr_align"):
+                    hh.setDefaultAlignment(t._wc_hdr_align)
+            if isinstance(t, QTableView):
+                t.setShowGrid(not modern)
+
     def _tick(self):
+        if self._look_applied != theme.CURRENT:
+            self._apply_look()
+        self._stripe_tables()
         s = self.ctl.settings
         self._char_full_text = s.character or "no character chosen"
         self._fit_char_label()
@@ -433,6 +550,10 @@ class CompanionWindow(QMainWindow):
             tools.tick()
             if self.tools_tab is not None and self.tabs.currentWidget() is self.holders["Tools"]:
                 self.tools_tab.refresh()
+        if self.journal_tab is not None and self.tabs.currentWidget() is self.holders["Journal"]:
+            self.journal_tab.refresh()
+        if hasattr(self.ctl, "refresh_area_feed"):
+            self.ctl.refresh_area_feed()             # official server message feed, throttled to every 5 minutes
         for n in list(getattr(self.ctl, "notices", []))[-1:]:
             if getattr(self, "_last_notice", "") != n:
                 self._last_notice = n

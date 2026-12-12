@@ -29,6 +29,25 @@ Date: 2026-12-10 (America/Denver). Status values: verified / removed / shown-as-
 | Timers presets | estimate durations (forge fuel 2 h, crops 24/72 h, breeding 72 h, food 24 h) | none for durations | removed in Companion: only presets that start from a real log line are offered (Forge: add fuel, Care for {1}); user sets every duration |
 | Market | trades from event log + manual sales | user's log | verified (user data) |
 
+## Journal (1.1)
+| Feature | Value | Source | Status |
+|---|---|---|---|
+| Deliveries | wagoner notice, 'Delivery accepted from/by', set up / cancelled, crate security seal examine | user's _Event log | verified wording; arrival is not logged, so it is a manual tick |
+| Mail | imps notice, 'You have no mail', spirit cottage sent / available | user's _Event log | verified wording |
+| Bank at acceptance | 'You now have ... in the bank' / 'Bank balance' within 3 s of an acceptance | user's _Event log | verified wording |
+| Trade prices (page set aside, not shown; Trade logs no longer read) | tolerant price parser (1.5s, 3c/kg, 1s 50c, 30-35s low end); price matched to the search word by segment | user's Trade log | heuristic - full message shown |
+| Affinity food | 'You think the X might give you more of an insight about Y!' / 'You suddenly realise ...' | user's _Event log | verified wording; food linked within 5 min |
+| Inspiration / rarity | 'You have a moment of inspiration', rare/supreme/fantastic examine | user's _Event log | moment + rare verified; supreme/fantastic Wurmpedia wording |
+| Animals | own examine block (traits, colour, parents, brand, care) | user's _Event log | verified wording; name only from a smile/lead line just before; pregnancy/birth Wurmpedia wording |
+| Bank ledger | balance readings + nearest cause line within 10 s | user's _Event log | cause is a guess, labelled as such |
+| Item QL history (Items page set aside, not shown; no longer parsed) | examine 'Ql: x, Dam: y' | user's _Event log | verified wording |
+| Friends online | 'is logged in / has logged in on S', 'lost link', 'left the world' | user's _Friends log | verified wording |
+| Deed disband | 'X will disband in T.' / disbanding stopped | user's _Event log | verified wording; pops up + sound |
+| Area events | "The settlement of X has just been founded by Y.", "... has just been disbanded[ by Y].", "The <creature> has been slain.", disband warnings | official server message feed https://<server>.game.wurmonline.com/battles/server_feed.xml (last 50 messages, cleared at restart; stored locally) + user's _Event log | feed wording verified live; also the '... slayed The <creature>' line listing the slayers |
+| Prayer cooldown timer | minutes from 'You can gain Faith from praying again in N minutes' | user's _Event log | verified |
+| Meditation cooldown timer | 30 min after 'You finish your meditation.' | Wurmpedia | approximate (longer after several sessions a day) |
+| Sermon cooldown timer | 3 h after 'You finish this sermon.' | Wurmpedia | approximate, wording not yet in user's logs |
+
 ## Map / Deed
 | Feature | Value | Source | Status |
 |---|---|---|---|

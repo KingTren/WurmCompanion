@@ -1,7 +1,7 @@
 """Wurm Companion entry point.
 
 wurmcompanion.exe                       normal start
-wurmcompanion.exe --tab map|deed|tools|info     open this tab first
+wurmcompanion.exe --tab map|deed|tools|journal|info     open this tab first
 wurmcompanion.exe --screenshot out.png [--tab T] [--wait S]    render the window to a PNG and exit (no sound, nothing saved)
 wurmcompanion.exe --selftest report.txt   open every tab, then report what is loaded / bundled (must contain no input code)
 """
@@ -39,10 +39,10 @@ def selftest(report_path: str) -> int:
         from .settings import CompanionSettings
         from .window import CompanionWindow
         app = QApplication.instance() or QApplication(sys.argv[:1])
-        theme.apply(app, "fantasy")
+        theme.apply(app, "forge")
         ctl = CompanionController(CompanionSettings(), save=False)
         win = CompanionWindow(ctl)
-        for name in ("Info", "Map", "Deed", "Tools"):
+        for name in ("Info", "Map", "Deed", "Tools", "Journal"):
             getattr(win, "show_" + name.lower())()
             lines.append("tab %s built" % name)
         t = win.show_tools("market")
@@ -157,8 +157,8 @@ def _single_instance(app) -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="wurmcompanion")
-    ap.add_argument("--tab", default="", choices=["", "info", "map", "deed", "tools"], help="open this tab at start")
-    ap.add_argument("--page", default="skills", help="with --tab tools: skills|timers|alerts|session|market")
+    ap.add_argument("--tab", default="", choices=["", "info", "map", "deed", "tools", "journal"], help="open this tab at start")
+    ap.add_argument("--page", default="skills", help="with --tab tools: skills|timers|alerts|session|market; with --tab journal: deliveries|affinities|rarity|animals|bank|friends|area events|deeds")
     ap.add_argument("--screenshot", metavar="PNG", help="render the window to PNG and exit (nothing is saved, no sound)")
     ap.add_argument("--selftest", metavar="TXT", help="open every tab and write a report of loaded / bundled forbidden modules, then exit")
     ap.add_argument("--settings-file", default="", help="use a different settings.json")
@@ -194,7 +194,7 @@ def main(argv=None) -> int:
             return 0
     sf = args.settings_file or settings_path()
     settings = CompanionSettings.load(sf)
-    theme.apply(app, settings.ui_theme or "fantasy")
+    theme.apply(app, settings.ui_theme or "forge")
     if not args.screenshot and not (settings.wurm_dir and settings.character):
         _autodetect(settings)
     ico = os.path.join(assets_dir(), "icon.png")
@@ -207,6 +207,8 @@ def main(argv=None) -> int:
         try:
             if args.tab == "tools":
                 win.show_tools(args.page)
+            elif args.tab == "journal":
+                win.show_journal(args.page if args.page != "skills" else "deliveries")
             else:
                 getattr(win, "show_" + args.tab)()
         except Exception:

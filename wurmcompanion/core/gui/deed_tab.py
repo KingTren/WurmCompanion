@@ -185,9 +185,9 @@ class DeedCanvas(QWidget):
         """Small N arrow, top right, pointing up (Deed Planner top-down view: north up)."""
         cx = self.width() - 18
         top = 12
-        p.setPen(QPen(QColor(theme.TEXT), 1.6))
+        p.setPen(QPen(QColor(theme.LIGHT), 1.6))
         p.drawLine(cx, top + 26, cx, top + 6)
-        p.setBrush(QColor(theme.TEXT))
+        p.setBrush(QColor(theme.LIGHT))
         p.drawPolygon(QPolygonF([QPointF(cx, top), QPointF(cx - 5, top + 9), QPointF(cx + 5, top + 9)]))
         f = QFont(self.font()); f.setPixelSize(_px(self, 12, 11)); f.setBold(True); p.setFont(f)
         p.drawText(QRect(cx - 12, top + 26, 24, 16), Qt.AlignCenter, "N")
@@ -209,7 +209,7 @@ class DeedCanvas(QWidget):
         p = QPainter(self)
         p.fillRect(self.rect(), QColor(theme.BG))
         if not self.plan or not self.plan.tiles:
-            p.setPen(QColor(theme.MUTED))
+            p.setPen(QColor(theme.LIGHT_DIM))
             f = QFont(self.font()); f.setPixelSize(_px(self, 14, 12)); p.setFont(f)
             from ..deed_export_help import EMPTY_CANVAS
             p.drawText(self.rect().adjusted(30, 30, -30, -30), Qt.AlignCenter | Qt.TextWordWrap, EMPTY_CANVAS)
@@ -334,7 +334,7 @@ class DeedCanvas(QWidget):
         # scale / compass overlay
         p.setRenderHint(QPainter.Antialiasing, False)
         f = QFont(self.font()); f.setPixelSize(_px(self, 12, 11)); p.setFont(f)
-        p.setPen(QColor(theme.TEXT))
+        p.setPen(QColor(theme.LIGHT))
         p.drawText(10, self.height() - 10, "%.0f px / tile" % self.scale)
         self._draw_compass(p)
 

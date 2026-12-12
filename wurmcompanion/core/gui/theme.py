@@ -27,11 +27,13 @@ WARN = "#f0c14d"
 BAD = "#e25555"
 INFO = "#6bb0e8"
 FORGE = "#e07a32"
+LIGHT_DIM = "#9a907c"    # dim text on dark surfaces (equals MUTED except in the Forge look)
+LIGHT = "#f0eadc"        # text colour for dark surfaces (equals TEXT except in the Forge look, where TEXT is ink on parchment)
 
 STATE_COLORS = {"Running": GOOD, "Paused": WARN, "Stopped": MUTED, "Idle": MUTED, "Error": BAD, "Monitoring": INFO}
 TASK_COLORS = {"digging": "#9a7b4f", "crafting": "#c98b5b", "smithing": "#e0674f", "mining": "#7a9cc6", "improving": "#e3a652"}
 
-CURRENT = "fantasy"
+CURRENT = "modern"
 
 _CLASSIC = dict(
     BG="#0e1014", PANEL="#161a21", PANEL2="#1c212b", BORDER="#262c38", TEXT="#e6e9ef", MUTED="#8a93a6",
@@ -44,9 +46,20 @@ _FANTASY = dict(
     FORGE="#e07a32", INPUT="#0c0d11", FEED="#07080b", HOVER="#241c12",
 )
 
+_MODERN = dict(
+    BG="#0f1115", PANEL="#16191f", PANEL2="#1c2027", BORDER="#2a2f38", TEXT="#e6e8ec", MUTED="#8b93a1",
+    ACCENT="#4f9cf0", ACCENT_DIM="#2f5f94", GOOD="#4cc38a", WARN="#e0b050", BAD="#e5646e", INFO="#4f9cf0",
+    FORGE="#4f9cf0", INPUT="#12151a", FEED="#0c0e12", HOVER="#22272f", ALT="#191d23",
+)
+
 
 def _qss(p: dict, variant: str) -> str:
     start_extra = stop_extra = header_extra = tab_extra = ""
+    if variant == "forge":
+        from wurmcompanion.core.gui import forge
+        return forge.qss(p)
+    if variant == "modern":
+        return _qss_modern(p)
     if variant == "fantasy":
         start_extra = f"""
 QPushButton#start {{
@@ -181,34 +194,168 @@ QPlainTextEdit {{ background: {p['PANEL2']}; color: {p['TEXT']}; border: 1px sol
 """
 
 
-QSS = _qss(_FANTASY, "fantasy")
+def _qss_modern(p: dict) -> str:
+    """Modern, restrained look: neutral dark surfaces, one accent, flat controls, 8 px spacing grid."""
+    return f"""
+* {{ font-family: "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 13px; color: {p['TEXT']}; }}
+QMainWindow, QDialog, QWizard, QWizardPage {{ background: {p['BG']}; }}
+QWidget#central {{ background: {p['BG']}; }}
+QLabel {{ background: transparent; }}
+QLabel#muted, QLabel[role="muted"] {{ color: {p['MUTED']}; font-size: 12px; }}
+QLabel#h1 {{ font-size: 20px; font-weight: 600; }}
+QLabel#h2, QLabel#section {{ font-size: 14px; font-weight: 600; }}
+QLabel#appname {{ font-size: 14px; font-weight: 600; letter-spacing: 0.8px; }}
+QFrame#header {{ background: {p['BG']}; border-bottom: 1px solid {p['BORDER']}; }}
+QFrame#panel, QFrame#card, QFrame#statcard {{ background: {p['PANEL']}; border: 1px solid {p['BORDER']}; border-radius: 8px; }}
+QLabel#cardValue, QLabel#statvalue {{ font-size: 20px; font-weight: 600; }}
+QLabel#statlabel {{ color: {p['MUTED']}; font-size: 11px; }}
+QLabel#action {{ font-size: 15px; font-weight: 600; }}
+QLabel#pill {{ border-radius: 10px; padding: 2px 10px; }}
+QLabel#badge {{ border-radius: 8px; padding: 2px 8px; }}
+QLabel#currency {{ color: {p['TEXT']}; padding: 2px 8px; }}
+
+QListWidget#tasks {{ background: transparent; border: none; outline: 0; }}
+QListWidget#tasks::item {{ background: {p['PANEL']}; border: 1px solid {p['BORDER']}; border-radius: 8px;
+    padding: 10px 12px; margin: 4px 0; }}
+QListWidget#tasks::item:hover {{ background: {p['PANEL2']}; }}
+QListWidget#tasks::item:selected {{ background: {p['PANEL2']}; border: 1px solid {p['ACCENT']}; color: {p['TEXT']}; }}
+
+QPushButton {{ background: {p['PANEL2']}; border: 1px solid {p['BORDER']}; border-radius: 6px; padding: 6px 12px; min-height: 18px; }}
+QPushButton:hover {{ background: {p['HOVER']}; border-color: #3a414d; }}
+QPushButton:pressed {{ background: {p['PANEL']}; }}
+QPushButton:disabled {{ color: #5b6370; background: {p['PANEL']}; }}
+QPushButton#start {{ background: {p['ACCENT']}; color: #ffffff; border: 1px solid {p['ACCENT']}; font-weight: 600; padding: 8px 20px; }}
+QPushButton#start:hover {{ background: #6aabf3; }}
+QPushButton#stop {{ background: {p['PANEL2']}; color: {p['BAD']}; border: 1px solid {p['BORDER']}; font-weight: 600; padding: 8px 16px; }}
+QPushButton#pause {{ background: {p['PANEL2']}; color: {p['WARN']}; border: 1px solid {p['BORDER']}; font-weight: 600; padding: 8px 16px; }}
+QPushButton#start:disabled, QPushButton#stop:disabled, QPushButton#pause:disabled {{ color: #5b6370; background: {p['PANEL']}; border-color: {p['BORDER']}; }}
+QPushButton#link {{ background: transparent; border: none; color: {p['ACCENT']}; padding: 4px 8px; }}
+QPushButton#link:hover {{ text-decoration: underline; }}
+QPushButton#iconbtn {{ padding: 4px 8px; min-width: 28px; }}
+
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{
+    background: {p['INPUT']}; border: 1px solid {p['BORDER']}; border-radius: 6px; padding: 5px 8px; min-height: 18px;
+    selection-background-color: {p['ACCENT_DIM']}; }}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {p['ACCENT']}; }}
+QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox QAbstractItemView {{ background: {p['PANEL2']}; border: 1px solid {p['BORDER']};
+    selection-background-color: {p['ACCENT_DIM']}; color: {p['TEXT']}; outline: 0; }}
+QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace; font-size: 12px;
+    color: #c4cad4; background: {p['FEED']}; }}
+QPlainTextEdit {{ background: {p['INPUT']}; color: {p['TEXT']}; border: 1px solid {p['BORDER']}; border-radius: 6px;
+    font-family: Consolas, "DejaVu Sans Mono", monospace; }}
+QCheckBox {{ spacing: 8px; }}
+QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 4px; border: 1px solid #3a414d; background: {p['INPUT']}; }}
+QCheckBox::indicator:checked {{ background: {p['ACCENT']}; border-color: {p['ACCENT']}; }}
+QRadioButton {{ spacing: 8px; }}
+QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 8px; border: 1px solid #3a414d; background: {p['INPUT']}; }}
+QRadioButton::indicator:checked {{ background: {p['ACCENT']}; border: 4px solid {p['INPUT']}; outline: 1px solid {p['ACCENT']}; }}
+
+QTableWidget, QTableView {{ background: {p['PANEL']}; alternate-background-color: {p['ALT']}; border: 1px solid {p['BORDER']};
+    border-radius: 6px; gridline-color: transparent; outline: 0; }}
+QHeaderView::section {{ background: {p['PANEL2']}; border: none; border-bottom: 1px solid {p['BORDER']}; color: {p['MUTED']};
+    padding: 6px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; }}
+QTableWidget::item, QTableView::item {{ padding: 4px 8px; border: none; }}
+QTableWidget::item:selected, QTableView::item:selected {{ background: #23344a; color: {p['TEXT']}; }}
+QListWidget {{ background: {p['PANEL']}; border: 1px solid {p['BORDER']}; border-radius: 6px; padding: 4px; outline: 0; }}
+QListWidget::item {{ padding: 3px 6px; border-radius: 4px; }}
+QListWidget::item:selected {{ background: #23344a; color: {p['TEXT']}; }}
+QScrollArea, QScrollArea > QWidget, QScrollArea > QWidget > QWidget {{ border: none; background: transparent; }}
+QHeaderView {{ background: transparent; }}
+QTableCornerButton::section {{ background: {p['PANEL2']}; border: none; }}
+QTableWidget QWidget {{ background: transparent; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 2px; }}
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{ background: #333a45; border-radius: 4px; min-height: 28px; min-width: 28px; }}
+QScrollBar::handle:hover {{ background: #434b58; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
+QStatusBar {{ background: {p['BG']}; color: {p['MUTED']}; border-top: 1px solid {p['BORDER']}; font-size: 12px; }}
+QToolTip {{ background: {p['PANEL2']}; color: {p['TEXT']}; border: 1px solid {p['BORDER']}; padding: 6px; }}
+QGroupBox {{ background: {p['PANEL']}; border: 1px solid {p['BORDER']}; border-radius: 8px; margin-top: 16px;
+    padding: 12px 12px 8px 12px; }}
+QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 4px; color: {p['MUTED']}; font-weight: 600; }}
+QSplitter::handle {{ background: transparent; }}
+
+QProgressBar, QProgressBar#stamina, QProgressBar#popbar {{
+    background: {p['INPUT']}; border: none; border-radius: 4px; min-height: 8px; max-height: 8px; text-align: center;
+}}
+QProgressBar::chunk, QProgressBar#stamina::chunk, QProgressBar#popbar::chunk {{ background: {p['ACCENT']}; border-radius: 4px; }}
+
+QTabWidget::pane {{ border: 1px solid {p['BORDER']}; border-radius: 8px; background: {p['PANEL']}; top: -1px; }}
+QTabWidget > QWidget {{ background: transparent; }}
+QTabWidget#maintabs::pane {{ border: 0; background: {p['BG']}; }}
+QTabBar::tab {{ background: transparent; color: {p['MUTED']}; padding: 6px 12px; border: none; border-radius: 6px;
+    margin: 4px 2px; }}
+QTabBar::tab:selected {{ background: {p['PANEL2']}; color: {p['TEXT']}; }}
+QTabBar::tab:hover:!selected {{ color: {p['TEXT']}; background: {p['PANEL']}; }}
+QTabWidget#maintabs > QTabBar::tab {{
+    background: transparent; color: {p['MUTED']}; padding: 8px 16px; margin: 0 2px 0 4px;
+    border: none; border-bottom: 2px solid transparent; border-radius: 0; font-weight: 600; font-size: 13px;
+}}
+QTabWidget#maintabs > QTabBar::tab:selected {{ color: {p['TEXT']}; border-bottom: 2px solid {p['ACCENT']}; background: transparent; }}
+QTabWidget#maintabs > QTabBar::tab:hover {{ color: {p['TEXT']}; }}
+"""
+
+
+QSS = _qss(_MODERN, "modern")
 
 
 def _install(name: str, pal: dict):
     g = globals()
     g["CURRENT"] = name
     for k, v in pal.items():
-        if k in ("INPUT", "FEED", "HOVER"):
+        if k in ("INPUT", "FEED", "HOVER", "ALT"):
             continue
         g[k] = v
+    g["LIGHT"] = pal.get("LIGHT", pal["TEXT"])
+    g["LIGHT_DIM"] = pal.get("LIGHT_DIM", pal["MUTED"])
     g["STATE_COLORS"] = {"Running": pal["GOOD"], "Paused": pal["WARN"], "Stopped": pal["MUTED"],
                          "Idle": pal["MUTED"], "Error": pal["BAD"], "Monitoring": pal["INFO"]}
     g["QSS"] = _qss(pal, name)
 
 
+def _forge_palette() -> dict:
+    from wurmcompanion.core.gui import forge
+    return forge.PALETTE
+
+
+THEMES = ("forge", "modern", "fantasy", "classic")
+_PALETTES = {"modern": _MODERN, "fantasy": _FANTASY, "classic": _CLASSIC}
+
+
+def _pal(name: str) -> dict:
+    return _forge_palette() if name == "forge" else _PALETTES[name]
+
+
+def badge_style() -> str:
+    """Inline style of the READ-ONLY badge in the header."""
+    if CURRENT == "forge":
+        from wurmcompanion.core.gui import forge
+        return forge.badge_style()
+    return "background:%s33; color:%s;" % (GOOD, GOOD)
+
+
+def logstrip_qss() -> str:
+    """Style of the log source strip under the header."""
+    if CURRENT == "forge":
+        from wurmcompanion.core.gui import forge
+        return forge.logstrip_qss()
+    return "QFrame#logsource { background:%s; border-bottom:1px solid %s; }" % (PANEL, BORDER)
+
+
 def stylesheet(name: str = "") -> str:
-    name = (name or CURRENT or "fantasy").lower()
-    if name not in ("fantasy", "classic"):
-        name = "fantasy"
-    pal = _FANTASY if name == "fantasy" else _CLASSIC
-    return _qss(pal, name)
+    name = (name or CURRENT or "forge").lower()
+    if name not in THEMES:
+        name = "forge"
+    return _qss(_pal(name), name)
 
 
-def set_theme(name: str = "fantasy") -> str:
-    name = (name or "fantasy").lower()
-    if name not in ("fantasy", "classic"):
-        name = "fantasy"
-    _install(name, _FANTASY if name == "fantasy" else _CLASSIC)
+def set_theme(name: str = "forge") -> str:
+    name = (name or "forge").lower()
+    if name not in THEMES:
+        name = "forge"
+    _install(name, _pal(name))
     return name
 
 
@@ -220,5 +367,5 @@ def apply(app, name: Optional[str] = None) -> str:
     return used
 
 
-# initialise module-level constants to the default fantasy palette
-set_theme("fantasy")
+# initialise module-level constants to the default (Forge) palette
+set_theme("forge")

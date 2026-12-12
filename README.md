@@ -4,6 +4,41 @@ Wurm Companion is a **read-only helper for Wurm Online**. It never sends input t
 press a key, move the mouse or click. It reads your own Wurm log files, the deed plan files the game exports, and public
 web pages (the official server stats and community map data) that you ask it to refresh.
 
+## Is it safe?
+
+- **It only reads files.** Wurm Companion reads Wurm's own log files and the deed plan text files the game exports. It also
+  keeps its own settings and cached data in `%APPDATA%\WurmCompanion\`.
+- **It never touches the game.** It never sends a key press, mouse move or click to Wurm, never reads the screen, and never
+  reads the game's memory. It installs nothing: the exe is a single file, and you can delete it to remove the program.
+- **Network access is limited to public Wurm information.** It contacts only these public addresses, and sends nothing
+  about you except the usual request details (such as the program name in the User-Agent):
+  - Official server stats, for the Info tab: `https://cadence.game.wurmonline.com/battles/stats.xml`,
+    `https://jenn001.game.wurmonline.com/battles/stats.xml` and `https://harmony.game.wurmonline.com/battles/stats.xml`
+    (with the matching `stats.html` pages as a fallback), and `https://www.wurmnode.com/api/v1/serverstatus` if those fail.
+  - Official server message feeds, for Area events: `https://<server>.game.wurmonline.com/battles/server_feed.xml`.
+  - The shared copy of those server messages, checked first for Area events:
+    `https://raw.githubusercontent.com/KingTren/wurm-server-feeds/main/data/` (set `area_archive_base` to `""` in
+    settings to skip it).
+  - Community map data, only when you press "Refresh map data" on the Map tab: `https://womaps.yaga.info/`,
+    `https://cadence.yaga.host/` (fallback), `https://wurmmaps.xyz/<server>/heightmap.png` (fallback), and
+    `https://wurmmaps.xyz/APIs/marker-delegate.php` only if you turn on the optional WurmMaps disbanded-deeds layer.
+- **No data collection.** It collects no data, sends no telemetry, and has no accounts or sign-in.
+- **Built from this source.** Release exes are built by GitHub Actions from this public source, and each build gets a
+  build-provenance attestation. To check that an exe really came from this repository, install the GitHub CLI and run:
+
+      gh attestation verify WurmCompanion.exe --repo KingTren/WurmCompanion
+
+- **Checksum.** Each release lists the SHA-256 checksum of its exe, and includes a `.sha256` file. To compute it yourself
+  on Windows, open PowerShell in the folder with the exe and run:
+
+      Get-FileHash WurmCompanion.exe -Algorithm SHA256
+
+  The result should match the checksum on the release page.
+- **VirusTotal.** Each release links a VirusTotal report for its exe. Because the exe is packed with PyInstaller, one or two
+  antivirus engines sometimes flag it with a generic or heuristic detection even though it is clean.
+- **SmartScreen.** Windows SmartScreen may warn when you start the exe because it is not code-signed. If you trust the
+  download, choose **More info**, then **Run anyway**.
+
 ## What it shows
 
 - **Info**: the Wurm clock and season, players online, the harvest calendar, your bank / marks / rift balances, and a deed
@@ -11,7 +46,8 @@ web pages (the official server stats and community map data) that you ask it to 
 - **Map**: the world map with deeds, an optional disbanded-deeds layer, your pins, ore nodes from your log, and "I'm here".
 - **Deed**: your deed plan export (`deed.<Deed_Name>.YYYYMMDD.HHMM.MAP`) drawn top-down, with a summary and a comparison of
   two exports. A closed deed line prefills the upkeep calculator.
-- **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files.
+- **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files.  Timers can also start prayer, meditation and sermon cooldown timers from your event log (prayer uses the minutes the game states; meditation and sermon use approximate Wurmpedia figures).
+- **Journal** (2.0): logbooks rebuilt from your own _Event and _Friends logs - Deliveries and mail (tick 'arrived' yourself, add a note, bank balance at acceptance), Affinity foods, Inspiration and rarity, Animal notebook (from your own examine lines), Bank ledger with the likely cause of each change, Friends online with optional login alerts, Area events (settlements founded or disbanded, uniques slain, rifts and disband warnings, from the official server message feed https://<server>.game.wurmonline.com/battles/server_feed.xml for your server or all servers, kept in a local history in %APPDATA%\WurmCompanion\area_history.json, plus the same announcements in your event log) and Deed disband warnings.
 
 ## First start
 
@@ -62,3 +98,24 @@ forbidden input / screen-reading packages are loaded or bundled.
 ## License
 
 Copyright (c) 2026 TheArchitect. All rights reserved. The source is viewable, but copying, modifying or redistributing it needs written permission. See `LICENSE`.
+
+
+## Area events sources (1.1)
+
+Area events reads the shared server-message archive first: `<area_archive_base>/<server>.json`, with `data/index.json`
+listing the servers. The archive is used only when `index.json` can be read and its top-level `updated` (the time of the
+archive's last run) is at most 60 minutes old, and the server's entry is not marked `ok: false`. Otherwise, or when the
+archive returns 404 or cannot be read, Companion reads the official server message feed directly. Each server is checked
+at most once every 5 minutes, and the status line says which source was used. "My server" is the default scope.
+
+Both addresses can be changed in `%APPDATA%\WurmCompanion\settings.json`:
+
+- `area_archive_base`: base URL of the shared archive. Set it to `""` to always use the official feeds.
+- `area_feed_urls`: server name -> official feed URL, for example `{"cadence": "https://cadence.game.wurmonline.com/battles/server_feed.xml"}`.
+  Entries here replace or add to the built-in defaults (from the Wurmpedia "Server Information Links").
+
+Feed and archive times are Unix seconds in UTC and are shown in your local time.
+
+## Look
+
+The default look is `forge`: a blackened-iron frame (title banner, tab bars, status bar) around aged-parchment pages with dark ink text, ember-orange accents and small anvil / pot / banner / quill tab icons. The textures are generated tiles in `wurmcompanion/assets/tex` (`python scripts/make_textures.py` rebuilds them). The earlier `modern`, `fantasy` and `classic` looks are still available in Settings > Look.

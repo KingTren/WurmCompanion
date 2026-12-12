@@ -34,6 +34,22 @@ def _personal_rx():
             subs = {low[i:i + L] for i in range(len(low)) for L in range(5, 12) if i + L <= len(low)}
             return [x for x in subs if hashlib.sha256(x.encode()).hexdigest()[:16] in digests] or None
     return _Rx()
+# The shared server-message archive is published under the project's own GitHub account, which the app's public
+# repository already shows, so exactly these two addresses are allowed; the name anywhere else still fails.
+ALLOWED_ARCHIVE_URLS = ("https://raw.githubusercontent.com/KingTren/wurm-server-feeds/main/data",
+                        "https://github.com/KingTren/wurm-server-feeds")
+
+
+# The title banner's byline (the author credit under the app name) is the one other place the name may appear.
+ALLOWED_TEXT = ('BYLINE = "by ' + 'King' + 'Tren"',)
+
+
+def _without_allowed_urls(text):
+    for u in ALLOWED_ARCHIVE_URLS + ALLOWED_TEXT:
+        text = text.replace(u, "")
+    return text
+
+
 DATA = Path(__file__).parent / "data" / "deedplan"
 
 
@@ -160,7 +176,7 @@ def test_fresh_interpreter_opens_every_tab_without_input_modules(tmp_path):
         "from wurmcompanion.settings import CompanionSettings\n"
         "from wurmcompanion.window import CompanionWindow\n"
         "w = CompanionWindow(CompanionController(CompanionSettings(), save=False))\n"
-        "w.show_info(); w.show_map(); w.show_deed(); w.show_tools('skills'); w.show_tools('market')\n"
+        "w.show_info(); w.show_map(); w.show_deed(); w.show_tools('skills'); w.show_tools('market'); w.show_journal('affinities'); w.show_journal('deeds')\n"
         "bad = guard.audit_loaded()\n"
         "print('BAD', bad)\n"
         "sys.exit(1 if bad else 0)\n")
@@ -184,8 +200,19 @@ def test_spec_excludes_every_forbidden_module_and_hides_none():
 
 def test_packaged_text_has_no_personal_tokens():
     rx = _personal_rx()
-    bad = [str(p) for p in list((ROOT / "wurmcompanion").rglob("*.py")) + [ROOT / "wurmcompanion.spec"] if rx.search(p.read_text(encoding="utf-8"))]
+    bad = [str(p) for p in list((ROOT / "wurmcompanion").rglob("*.py")) + [ROOT / "wurmcompanion.spec"] if rx.search(_without_allowed_urls(p.read_text(encoding="utf-8")))]
     assert not bad, bad
+
+
+def test_personal_token_exception_is_narrow():
+    rx = _personal_rx()
+    name = "King" + "Tren"                       # built here so this test file carries no literal either
+    for u in ALLOWED_ARCHIVE_URLS:
+        assert rx.search(_without_allowed_urls('BASE = "%s"' % u)) is None
+        assert rx.search('BASE = "%s"' % u) is not None
+    assert rx.search(_without_allowed_urls('X = "https://github.com/%s/other-repo"' % name)) is not None
+    assert rx.search(_without_allowed_urls('X = "hello %s"' % name)) is not None
+    assert rx.search(_without_allowed_urls('A = "%s/extra" + " %s"' % (ALLOWED_ARCHIVE_URLS[0], name.lower()))) is not None
 
 
 # ------------------------------------------------------------------ settings and paths
@@ -237,7 +264,7 @@ def test_window_has_exactly_the_read_only_tabs(qapp, tmp_path):
     from wurmcompanion.window import CompanionWindow
     w = CompanionWindow(_ctl(tmp_path))
     names = [w.tabs.tabText(i) for i in range(w.tabs.count())]
-    assert names == ["Info", "Map", "Deed", "Tools"]
+    assert names == ["Info", "Map", "Deed", "Tools", "Journal"]
     assert "Calibration" not in names
     labels = {b.text() for b in w.findChildren(__import__("PySide6.QtWidgets", fromlist=["QPushButton"]).QPushButton)}
     assert not labels & {"Start", "Pause", "Stop", "Resume", "Mini panel", "Calibration", "Setup wizard"}
@@ -345,7 +372,7 @@ def test_selftest_report_in_a_fresh_process(tmp_path):
                        cwd=str(ROOT), timeout=240)
     text = out.read_text() if out.exists() else ""
     assert r.returncode == 0 and "RESULT OK" in text, (r.stderr[-1500:], text)
-    assert "forbidden modules loaded: none" in text and text.count(" built") == 4
+    assert "forbidden modules loaded: none" in text and text.count(" built") == 5
 
 
 def test_spec_is_one_file_so_no_program_folder_ships():
@@ -360,7 +387,7 @@ def test_spec_is_one_file_so_no_program_folder_ships():
 def test_no_personal_data_in_any_bundled_package_or_default():
     rx = _personal_rx()
     files = list((ROOT / "wurmcompanion").rglob("*.py"))
-    bad = [str(p) for p in files if rx.search(p.read_text(encoding="utf-8"))]
+    bad = [str(p) for p in files if rx.search(_without_allowed_urls(p.read_text(encoding="utf-8")))]
     assert not bad
     from wurmcompanion.settings import CompanionSettings
     s = CompanionSettings()

@@ -16,7 +16,7 @@ class LogSourcePanel(QFrame):
         super().__init__(parent)
         self.ctl = ctl
         self.setObjectName("logsource")
-        self.setStyleSheet("QFrame#logsource { background:%s; border-bottom:1px solid %s; }" % (theme.PANEL, theme.BORDER))
+        self.setStyleSheet(theme.logstrip_qss())
         v = QVBoxLayout(self); v.setContentsMargins(18, 8, 18, 8); v.setSpacing(4)
         r1 = QHBoxLayout(); r1.setSpacing(8)
         lab = QLabel("Log source"); lab.setObjectName("h2")

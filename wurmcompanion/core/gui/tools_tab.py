@@ -8,7 +8,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout,
+from PySide6.QtWidgets import (QCheckBox, QToolTip, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton, QSpinBox,
                                QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
@@ -28,14 +28,65 @@ def fmt_dur(sec: Optional[float]) -> str:
     return ("-" if neg else "") + out
 
 
+def fmt_money_axis(iron: float) -> str:
+    """Axis tick for a money value stored in iron: s/c/i money text, never scientific notation ('85s', '84s 50c',
+    '1g 20s').  Parts smaller than 1c are dropped on the axis (the exact value is in the hover text) unless the tick is
+    below 1c; fractions of an iron are shown with one decimal."""
+    neg = iron < 0
+    v = abs(float(iron))
+    if 0 < v < 1:
+        return ("-" if neg else "") + ("%.1f" % v).rstrip("0").rstrip(".") + "i"
+    whole = int(round(v))
+    if whole >= 100:
+        whole -= whole % 100
+    txt = fmt_money(whole)
+    return ("-" if neg and whole else "") + txt
+
+
+def fmt_plain_axis(v: float) -> str:
+    """Axis tick for a plain number (counts, skill levels): never scientific notation."""
+    if abs(v - round(v)) < 1e-9:
+        return "%d" % int(round(v))
+    if abs(v) >= 100:
+        return "%.0f" % v
+    return ("%.3f" % v).rstrip("0").rstrip(".") if v else "0"
+
+
 class Chart(QWidget):
     """Tiny QPainter line/bar chart.  series: [(label, colour, [(x, y), ...], 'line'|'bar')]; x = epoch seconds."""
 
-    def __init__(self, parent=None, title: str = ""):
+    def __init__(self, parent=None, title: str = "", money: bool = False):
         super().__init__(parent)
         self.title = title
+        self.money = money              # y values are iron amounts: ticks and hover text use the s/c/i money format
         self.series: List[Tuple[str, str, Sequence[Tuple[float, float]], str]] = []
         self.setMinimumHeight(180)
+        self.setMouseTracking(True)
+        self._hover_pts: List[Tuple[float, float, float, str]] = []   # (px, py, x, text) of the last paint
+
+    def fmt_y(self, v: float, axis: bool = True) -> str:
+        if self.money:
+            return fmt_money_axis(v) if axis else fmt_money(int(round(v)))
+        return fmt_plain_axis(v)
+
+    def hover_text(self, pos) -> str:
+        """Text for the point nearest to ``pos`` (pixel distance), '' when there is none."""
+        best, bd = None, 18.0
+        for px, py, x, txt in self._hover_pts:
+            d = math.hypot(px - pos.x(), py - pos.y())
+            if d < bd:
+                best, bd = (x, txt), d
+        if best is None:
+            return ""
+        return "%s  %s" % (time.strftime("%Y-%m-%d %H:%M", time.localtime(best[0])), best[1])
+
+    def mouseMoveEvent(self, ev):
+        txt = self.hover_text(ev.position())
+        if txt:
+            QToolTip.showText(ev.globalPosition().toPoint(), txt, self)
+        else:
+            QToolTip.hideText()
+        super().mouseMoveEvent(ev)
 
     def set_series(self, series):
         self.series = list(series); self.update()
@@ -48,7 +99,8 @@ class Chart(QWidget):
         p.setPen(QPen(QColor(theme.BORDER))); p.drawRoundedRect(r, 8, 8)
         p.setPen(QColor(theme.MUTED))
         p.drawText(QRectF(12, 6, r.width() - 24, 18), Qt.AlignLeft | Qt.AlignVCenter, self.title)
-        plot = QRectF(54, 30, max(10, r.width() - 70), max(10, r.height() - 58))
+        left = 78 if self.money else 54
+        plot = QRectF(left, 30, max(10, r.width() - left - 16), max(10, r.height() - 58))
         pts_all = [pt for s in self.series for pt in s[2]]
         if not pts_all:
             p.drawText(plot, Qt.AlignCenter, "no data yet")
@@ -61,6 +113,7 @@ class Chart(QWidget):
         for i in range(5):
             y = plot.top() + plot.height() * i / 4
             p.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y))
+        self._hover_pts = []
         for idx, (label, colour, pts, style) in enumerate(self.series):
             if not pts:
                 continue
@@ -82,17 +135,34 @@ class Chart(QWidget):
                 for x, y in pts[1:]:
                     path.lineTo(fx(x), fy(y))
                 p.setBrush(Qt.NoBrush); p.setPen(QPen(col, 2)); p.drawPath(path)
+            for x, y in pts:
+                self._hover_pts.append((fx(x), fy(y), x,
+                                        ("%s: " % label if len(self.series) > 1 else "") + self.fmt_y(y, axis=False)))
             p.setPen(col)
             if idx == 0:
-                p.drawText(QRectF(0, plot.top() - 8, 50, 16), Qt.AlignRight, "%.4g" % y1)
-                p.drawText(QRectF(0, plot.bottom() - 8, 50, 16), Qt.AlignRight, "%.4g" % y0)
+                left_w = plot.left() - 4
+                step = 1 if plot.height() >= 110 else 2   # short charts: label every other grid line
+                for i in range(5):                       # one label per grid line
+                    if i % step and i != 4:
+                        continue
+                    yv = y1 - (y1 - y0) * i / 4
+                    yy = plot.top() + plot.height() * i / 4
+                    p.drawText(QRectF(0, yy - 8, left_w, 16), Qt.AlignRight | Qt.AlignVCenter, self.fmt_y(yv))
             else:
-                p.drawText(QRectF(plot.right() - 60, plot.top() - 24 + 0, 60, 16), Qt.AlignRight, "%.4g" % y1)
+                p.drawText(QRectF(plot.right() + 2, plot.top() - 24, 66, 16), Qt.AlignRight, self.fmt_y(y1))
             p.drawText(QRectF(plot.left() + 8 + idx * 160, r.height() - 22, 150, 16), Qt.AlignLeft, "■ " + label)
         p.setPen(QColor(theme.MUTED))
-        fmt = "%H:%M" if x1 - x0 < 2 * 86400 else "%Y-%m-%d"
-        p.drawText(QRectF(plot.right() - 120, r.height() - 22, 120, 16), Qt.AlignRight,
-                   "%s - %s" % (time.strftime(fmt, time.localtime(x0)), time.strftime(fmt, time.localtime(x1))))
+        def _short(ts):
+            lt = time.localtime(ts)
+            if x1 - x0 < 2 * 86400:
+                return time.strftime("%H:%M", lt)
+            s = "%s %d" % (time.strftime("%b", lt), lt.tm_mday)
+            return s if lt.tm_year == time.localtime().tm_year else "%s '%02d" % (s, lt.tm_year % 100)
+        txt = "%s  –  %s" % (_short(x0), _short(x1))
+        tw = p.fontMetrics().horizontalAdvance(txt) + 4
+        lx = plot.left() + 8 + len(self.series) * 160 + 8          # right of the legend entries
+        p.drawText(QRectF(max(lx, plot.right() - tw), r.height() - 22, min(tw, plot.right() - lx), 16),
+                   Qt.AlignRight | Qt.AlignVCenter, txt)
         p.end()
 
 
@@ -134,49 +204,301 @@ def _note(text: str) -> QLabel:
 
 # ---------------------------------------------------------------------------------------------------------------- pages
 class SkillsPage(QWidget):
+    """Skill list (searchable, sortable, grouped), summary of recent gains, top skills and a gain history chart."""
+
+    COLS = ["Skill", "Group", "Level", "To next level", "Last session", "Today", "7 days", "30 days", "Last gain"]
+    RANGES = [("Last 7 days", 7 * 86400), ("Last 30 days", 30 * 86400), ("Last 90 days", 90 * 86400), ("All", 1e12)]
+
     def __init__(self, ctl, parent=None):
         super().__init__(parent)
         self.ctl, self.hub = ctl, ctl.tools
         v = QVBoxLayout(self)
-        top = QHBoxLayout()
-        top.addWidget(_note("Every 'X increased by d to v' line from your _Skills log.  Gains/hour = last hour; time to the next "
-                            "whole level at that rate."), 1)
-        self.b_import = QPushButton("Import old _Skills logs"); self.b_import.clicked.connect(self._import)
-        self.range = QComboBox(); self.range.addItems(["Last 24 h", "Last 7 days", "Last 30 days", "All"]); self.range.setCurrentIndex(1)
-        self.range.currentIndexChanged.connect(lambda _: self.refresh(force=True))
-        top.addWidget(self.range); top.addWidget(self.b_import)
+        v.setContentsMargins(12, 12, 12, 12); v.setSpacing(8)
+        top = QHBoxLayout(); top.setSpacing(8)
+        self.search = QLineEdit(); self.search.setPlaceholderText("Search skills")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(lambda _t: self._apply_filter())
+        self.group = QComboBox(); self.group.addItem("All groups", "")
+        self.group.currentIndexChanged.connect(lambda _i: self._apply_filter())
+        self.b_import = QPushButton("Import old _Skills logs")
+        self.b_import.setToolTip("Read every _Skills log file again and add any skill gains missing from the history.")
+        self.b_import.clicked.connect(self._import)
+        top.addWidget(self.search, 1); top.addWidget(self.group); top.addWidget(self.b_import)
         v.addLayout(top)
+
+        cards = QHBoxLayout(); cards.setSpacing(8)
+        self.cards = {}
+        for key, label in (("skills", "Skills tracked"), ("session", "Last session"), ("today", "Today"),
+                           ("week", "Last 7 days")):
+            f = QFrame(); f.setObjectName("card")
+            fl = QHBoxLayout(f); fl.setContentsMargins(12, 5, 12, 5); fl.setSpacing(8)
+            val = QLabel("-"); val.setObjectName("cardValue")
+            vf = val.font(); vf.setPixelSize(16); val.setFont(vf)
+            cap = QLabel(label); cap.setObjectName("muted")
+            sub = QLabel(""); sub.setObjectName("muted"); sub.setWordWrap(False)
+            fl.addWidget(val); fl.addWidget(cap); fl.addStretch(1); fl.addWidget(sub)
+            cards.addWidget(f, 1)
+            self.cards[key] = (val, sub)
+        v.addLayout(cards)
+
         sp = QSplitter(Qt.Vertical)
-        self.table = _table(["Skill", "Level", "This session", "Per hour", "Next level", "Time to next", "Last gain"])
-        self.table.itemSelectionChanged.connect(lambda: self.refresh(force=True))
-        self.chart = Chart(title="Skill history (select a skill)")
-        sp.addWidget(self.table); sp.addWidget(self.chart); sp.setSizes([300, 220])
+        self.table = _table(self.COLS)
+        hh = self.table.horizontalHeader()
+        hh.setSectionResizeMode(QHeaderView.Interactive)
+        hh.setStretchLastSection(True)
+        for c, w in enumerate((170, 150, 80, 130, 100, 90, 90, 90)):
+            self.table.setColumnWidth(c, w)
+        self.table.setSortingEnabled(True)
+        self.table.sortItems(8, Qt.DescendingOrder)
+        self.table.itemSelectionChanged.connect(self._selection_changed)
+        sp.addWidget(self.table)
+
+        bottom = QSplitter(Qt.Horizontal)
+        chartbox = QWidget()
+        rv = QVBoxLayout(chartbox); rv.setContentsMargins(0, 0, 0, 0); rv.setSpacing(4)
+        head = QHBoxLayout(); head.setSpacing(8)
+        self.chart_title = QLabel("Select a skill"); self.chart_title.setObjectName("section")
+        self.range = QComboBox()
+        for name, _s in self.RANGES:
+            self.range.addItem(name)
+        self.range.setCurrentIndex(1)
+        self.range.currentIndexChanged.connect(lambda _i: self._draw_chart())
+        head.addWidget(self.chart_title, 1); head.addWidget(self.range)
+        rv.addLayout(head)
+        self.chart = Chart(title="")
+        self.chart.setMinimumHeight(70)
+        self.table.setMinimumHeight(self.table.horizontalHeader().sizeHint().height()
+                                    + 4 * self.table.verticalHeader().defaultSectionSize() + 4)
+        rv.addWidget(self.chart, 1)
+        self.detail = QLabel(""); self.detail.setWordWrap(True); self.detail.setObjectName("muted")
+        rv.addWidget(self.detail)
+        bottom.addWidget(chartbox)
+
+        topbox = QWidget()
+        tv = QVBoxLayout(topbox); tv.setContentsMargins(0, 0, 0, 0); tv.setSpacing(4)
+        lab = QLabel("Top skills by level"); lab.setObjectName("section")
+        tv.addWidget(lab)
+        self.top = _table(["#", "Skill", "Level"])
+        th = self.top.horizontalHeader()
+        th.setSectionResizeMode(QHeaderView.Interactive); th.setStretchLastSection(True)
+        self.top.setColumnWidth(0, 36); self.top.setColumnWidth(1, 170)
+        self.top.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.top.verticalHeader().setSectionResizeMode(QHeaderView.Stretch)   # rows share the height: no empty gap below
+        self.top.cellClicked.connect(self._top_clicked)
+        tv.addWidget(self.top, 1)
+        bottom.addWidget(topbox)
+        bottom.setSizes([820, 340])
+        bottom.setMinimumHeight(170)                   # keep the chart and top list readable at the minimum window size
+        sp.addWidget(bottom)
+        sp.setStretchFactor(0, 3)                   # the skill list gets the spare height
+        sp.setStretchFactor(1, 1)
+        sp.setCollapsible(0, False)
+        sp.setSizes([520, 220])
+        self._split = sp
+        sp.splitterMoved.connect(lambda *_a: self._snap_rows())
         v.addWidget(sp, 1)
         self._stamp = -1
+        self._rows: List[dict] = []
+        self._selected = ""
+        self._sig = None
 
+    def _snap_rows(self):
+        """Keep the skill list a whole number of rows tall, so the last visible row is never cut in half."""
+        t = self.table
+        rh = t.rowHeight(0) if t.rowCount() else t.verticalHeader().defaultSectionSize()
+        if rh <= 0:
+            return
+        base = t.horizontalHeader().height() + 2 * t.frameWidth()
+        if t.horizontalScrollBar().isVisible():
+            base += t.horizontalScrollBar().height()
+        sizes = self._split.sizes()
+        total = sum(sizes)
+        avail = sizes[0] - base
+        rows = avail // rh
+        want = base + rows * rh
+        if rows < 3 or avail - rows * rh < 2 or total - want < 150:
+            return
+        self._split.blockSignals(True)
+        self._split.setSizes([want, total - want])
+        self._split.blockSignals(False)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        QTimer.singleShot(0, self._snap_rows)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, self._snap_rows)
+
+    # ------------------------------------------------------------------ data
     def _import(self):
         n = self.ctl.backfill_skills(background=False)
         QMessageBox.information(self, "Skills", "Imported %d new skill points from your _Skills logs." % max(0, n or 0))
         self.refresh(force=True)
 
+    def _build_rows(self, now: float) -> List[dict]:
+        from ..tools.skills import gain_since, session_starts, skill_group
+        sk = self.hub.skills
+        with self.hub._lock:
+            skills = list(sk.skills.values())
+            data = [(s.name, list(s.points)) for s in skills]
+        starts = session_starts(t for _n, pts in data for t, _v in pts)
+        sess = starts[-1] if starts else now
+        lt = time.localtime(now)
+        midnight = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+        rows = []
+        for name, pts in data:
+            if not pts:
+                continue
+            val = pts[-1][1]
+            rows.append({"skill": name, "group": skill_group(name), "value": val, "progress": val - math.floor(val),
+                         "session": gain_since(pts, sess - 1), "today": gain_since(pts, midnight),
+                         "week": gain_since(pts, now - 7 * 86400), "month": gain_since(pts, now - 30 * 86400),
+                         "last": pts[-1][0], "points": pts})
+        self._sess_start = sess
+        return rows
+
+    @staticmethod
+    def _g(x: float) -> str:
+        return "+%.3f" % x if x > 0.0005 else "–"
+
     def refresh(self, force=False):
         sk = self.hub.skills
         now = time.time()
-        if force or sk.stamp != self._stamp or int(now) % 10 == 0:
-            self._stamp = sk.stamp
-            with self.hub._lock:
-                rows = sk.table(now)
-            _fill(self.table, [[r["skill"], "%.4f" % r["value"], "+%.4f" % r["session_gain"] if r["session_gain"] else "",
-                                "%.4f" % r["per_hour"] if r["per_hour"] else "", r["next_level"], fmt_dur(r["eta_seconds"]),
-                                time.strftime("%Y-%m-%d %H:%M", time.localtime(r["last"])) if r["last"] else ""] for r in rows])
-            r = self.table.currentRow()
-            name = self.table.item(r, 0).text() if r >= 0 and self.table.item(r, 0) else (rows[0]["skill"] if rows else "")
-            since = now - [86400, 7 * 86400, 30 * 86400, 1e12][self.range.currentIndex()]
-            with self.hub._lock:
-                s = sk.skills.get(name)
-                pts = s.series(since) if s else []
-            self.chart.title = "%s - %s" % (name or "Skill history", self.range.currentText())
-            self.chart.set_series([(name or "level", theme.ACCENT, pts, "line")])
+        minute = int(now // 60)
+        if not force and sk.stamp == self._stamp and minute == getattr(self, "_minute", -1):
+            return
+        self._stamp, self._minute = sk.stamp, minute
+        self._rows = self._build_rows(now)
+        self._fill_table()
+        self._fill_cards()
+        self._fill_top()
+        self._draw_chart()
+
+    def _fill_table(self):
+        rows = self._rows
+        sig = tuple((r["skill"], round(r["value"], 4), round(r["session"], 4), round(r["today"], 4), round(r["week"], 4),
+                     round(r["month"], 4)) for r in rows)
+        groups = sorted({r["group"] for r in rows})
+        if [self.group.itemData(i) for i in range(1, self.group.count())] != groups:
+            cur = self.group.currentData()
+            self.group.blockSignals(True)
+            while self.group.count() > 1:
+                self.group.removeItem(1)
+            for g in groups:
+                self.group.addItem(g, g)
+            i = self.group.findData(cur)
+            self.group.setCurrentIndex(max(0, i))
+            self.group.blockSignals(False)
+        if sig == self._sig:
+            return
+        self._sig = sig
+        t = self.table
+        sel = self._selected
+        t.setSortingEnabled(False)
+        t.setRowCount(len(rows))
+        for i, r in enumerate(rows):
+            it = QTableWidgetItem(r["skill"]); it.setData(Qt.UserRole, r["skill"])
+            t.setItem(i, 0, it)
+            t.setItem(i, 1, QTableWidgetItem(r["group"]))
+            t.setItem(i, 2, _NumItem(r["value"], "%.2f" % r["value"]))
+            pct = int(round(r["progress"] * 100))
+            nxt = _NumItem(r["progress"], "%d%%  to %d" % (pct, math.floor(r["value"]) + 1))
+            nxt.setToolTip("%.4f of the way from %d to %d" % (r["progress"], math.floor(r["value"]), math.floor(r["value"]) + 1))
+            t.setItem(i, 3, nxt)
+            for c, k in ((4, "session"), (5, "today"), (6, "week"), (7, "month")):
+                it = _NumItem(r[k], self._g(r[k]))
+                it.setForeground(QColor(theme.GOOD if r[k] > 0.0005 else theme.MUTED))
+                t.setItem(i, c, it)
+            t.setItem(i, 8, _NumItem(r["last"], time.strftime("%Y-%m-%d %H:%M", time.localtime(r["last"]))))
+        t.setSortingEnabled(True)
+        self._apply_filter()
+        if sel:
+            self._select(sel)
+        elif t.rowCount():
+            # start on the skill gained most recently, so the chart opens on something current
+            vis = [i for i in range(t.rowCount()) if not t.isRowHidden(i)] or [0]
+            last = {r["skill"]: r["last"] for r in rows}
+            t.selectRow(max(vis, key=lambda i: last.get(t.item(i, 0).text(), 0)))
+
+    def _apply_filter(self):
+        q = self.search.text().strip().lower()
+        g = self.group.currentData() or ""
+        t = self.table
+        for i in range(t.rowCount()):
+            name = t.item(i, 0).text().lower()
+            grp = t.item(i, 1).text()
+            t.setRowHidden(i, bool((q and q not in name and q not in grp.lower()) or (g and grp != g)))
+
+    def _select(self, name: str):
+        t = self.table
+        for i in range(t.rowCount()):
+            if t.item(i, 0).text() == name:
+                t.selectRow(i)
+                return
+
+    def _selection_changed(self):
+        r = self.table.currentRow()
+        if r >= 0 and self.table.item(r, 0) is not None:
+            name = self.table.item(r, 0).text()
+            if name != self._selected:
+                self._selected = name
+                self._draw_chart()
+
+    def _top_clicked(self, row, _col):
+        it = self.top.item(row, 1)
+        if it is not None:
+            self.search.clear(); self.group.setCurrentIndex(0)
+            self._select(it.text())
+
+    def _fill_cards(self):
+        rows = self._rows
+        self.cards["skills"][0].setText(str(len(rows)))
+        self.cards["skills"][1].setText("%d groups" % len({r["group"] for r in rows}) if rows else "no skill gains recorded yet")
+        for key, k in (("session", "session"), ("today", "today"), ("week", "week")):
+            tot = sum(r[k] for r in rows)
+            n = sum(1 for r in rows if r[k] > 0.0005)
+            best = max(rows, key=lambda r: r[k]) if rows else None
+            self.cards[key][0].setText("+%.3f" % tot)
+            if best and best[k] > 0.0005:
+                self.cards[key][1].setText("%s +%.3f" % (best["skill"], best[k]))
+            else:
+                self.cards[key][1].setText("no gains")
+            f = self.cards[key][0].parentWidget()
+            f.setToolTip("%d skill%s gained" % (n, "" if n == 1 else "s") if best and best[k] > 0.0005 else "no gains")
+        if getattr(self, "_sess_start", None) and rows:
+            self.cards["session"][0].parentWidget().setToolTip(
+                time.strftime("Last session started %b %d %H:%M", time.localtime(self._sess_start)) + "  ·  "
+                + self.cards["session"][0].parentWidget().toolTip())
+
+    def _fill_top(self):
+        rows = sorted(self._rows, key=lambda r: -r["value"])[:10]
+        self.top.setRowCount(len(rows))
+        for i, r in enumerate(rows):
+            self.top.setItem(i, 0, _NumItem(i + 1, str(i + 1)))
+            self.top.setItem(i, 1, QTableWidgetItem(r["skill"]))
+            self.top.setItem(i, 2, _NumItem(r["value"], "%.2f" % r["value"]))
+
+    def _draw_chart(self):
+        name = self._selected
+        row = next((r for r in self._rows if r["skill"] == name), None)
+        if row is None and self._rows:
+            row = self._rows[0]; name = row["skill"]
+        label, span = self.RANGES[self.range.currentIndex()]
+        since = time.time() - span
+        pts = [p for p in row["points"] if p[0] >= since] if row else []
+        if row and not pts:
+            pts = row["points"][-1:]
+        self.chart_title.setText("%s  ·  %s" % (name, label) if name else "Select a skill")
+        self.chart.title = ""
+        self.chart.set_series([(name or "level", theme.ACCENT, pts, "line")])
+        if row:
+            self.detail.setText("Level %.4f  ·  %.0f%% of the way to %d  ·  gained %s in this range  ·  last gain %s" % (
+                row["value"], row["progress"] * 100, math.floor(row["value"]) + 1,
+                ("+%.3f" % (pts[-1][1] - pts[0][1])) if len(pts) > 1 else "+0.000",
+                time.strftime("%Y-%m-%d %H:%M", time.localtime(row["last"]))))
+        else:
+            self.detail.setText("No skill gains in your _Skills logs yet.")
 
 
 class TimersPage(QWidget):
@@ -189,6 +511,11 @@ class TimersPage(QWidget):
         v.addWidget(_note("Timers keep running when the app is closed (due times are saved).  You set every duration yourself; "
                           "nothing here is a guess.  A log trigger starts a timer when a matching line appears in your own "
                           "event log; '{1}' in the name = the first (group) of the trigger."))
+        self.cooldowns = QCheckBox("Cooldown timers from your log: prayer (minutes the game states), meditation (~30 min) and sermon (~3 h) "
+                              "start from your event log - the last two are Wurmpedia figures, approximate")
+        self.cooldowns.setChecked(bool(getattr(self.hub.timers, "cooldowns_on", True)))
+        self.cooldowns.toggled.connect(lambda on: self.hub.timers.set_cooldowns(on))
+        v.addWidget(self.cooldowns)
         row = QHBoxLayout()
         self.preset = QComboBox()
         for i in self._preset_ix:
@@ -650,6 +977,21 @@ class MarketPage(QWidget):
         er.addWidget(self.rename, 1); er.addWidget(rb); er.addWidget(db)
         lv.addLayout(er)
         self.items = _table(["Item", "Bought", "Avg buy", "Sold", "Avg sell", "Margin/unit", "Profit"])
+        ih = self.items.horizontalHeader()
+        ih.setSectionResizeMode(QHeaderView.Interactive)
+        ih.setSectionResizeMode(0, QHeaderView.Stretch)      # fit the pane instead of a horizontal scrollbar
+        for c, w in enumerate((0, 62, 78, 56, 78, 92, 70)):
+            if c:
+                self.items.setColumnWidth(c, w)
+        self.items.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.items.setTextElideMode(Qt.ElideRight)
+        th2 = self.trades.horizontalHeader()
+        th2.setSectionResizeMode(QHeaderView.Interactive)
+        th2.setSectionResizeMode(2, QHeaderView.Stretch)
+        for c, w in enumerate((118, 50, 0, 44, 90, 90)):
+            if c != 2:
+                self.trades.setColumnWidth(c, w)
+        self.trades.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sp.addWidget(left); sp.addWidget(self.items)
         v.addWidget(sp, 1)
         self._stamp = -1

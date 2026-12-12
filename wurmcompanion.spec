@@ -22,7 +22,8 @@ hidden = ["wurmcompanion.app", "wurmcompanion.window", "wurmcompanion.controller
           "wurmcompanion.core.worldmap.nodedb", "wurmcompanion.core.worldmap.pins", "wurmcompanion.core.worldmap.sheet",
           "wurmcompanion.core.worldmap.stamp", "wurmcompanion.core.worldmap.store", "wurmcompanion.core.worldmap.coords",
           "wurmcompanion.core.tools", "wurmcompanion.core.logsource", "wurmcompanion.core.logtail",
-          "wurmcompanion.core.discovery", "wurmcompanion.core.alarm", "wurmcompanion.core.events"]
+          "wurmcompanion.core.discovery", "wurmcompanion.core.alarm", "wurmcompanion.core.events", "wurmcompanion.core.journal", "wurmcompanion.core.areafeed",
+          "wurmcompanion.core.gui.journal_tab"]
 a = Analysis(
     ["wurmcompanion/__main__.py"],
     pathex=["."],
@@ -40,4 +41,4 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="WurmCompanion", console=False, debug=False,
-          strip=False, upx=False, runtime_tmpdir=None, icon="wurmcompanion/assets/icon.ico")
+          strip=False, upx=False, runtime_tmpdir=None, icon="wurmcompanion/assets/icon.ico", version="version_info.txt")
