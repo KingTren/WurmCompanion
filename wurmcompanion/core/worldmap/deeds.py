@@ -1,4 +1,4 @@
-"""Disbanded-deed layer (0.4.5).
+"""Disbanded-deed layer.
 
 On each community-map refresh we snapshot the yaga / womaps deed list, remember every name we have ever
 seen with its last tile, and treat names that vanished since the previous snapshot as disbanded (date = first

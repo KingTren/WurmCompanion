@@ -1,4 +1,4 @@
-"""Tile stamp (0.4.1).  Prospect and analyse log lines carry NO coordinates, so the user tells the Map tab which tile he is
+"""Tile stamp.  Prospect and analyse log lines carry NO coordinates, so the user tells the Map tab which tile he is
 facing: click that tile on the map (or press I = "I'm here" first) and press X (arm).  The next prospect / analyse readings
 from his own log within ``window`` seconds are attached to that tile as ``prospect_log`` records.  Readings that arrive while
 nothing is armed wait in a queue (kept across restarts) and can be assigned to a tile later.  Undo (Ctrl+Z / button) removes
@@ -103,7 +103,7 @@ class Stamper:
 
     # ---- arming
     def arm(self, tile: Tuple[int, int]):
-        """Keystroke / button: the next readings within ``window`` seconds belong to this tile."""
+        """Keyboard shortcut / button: the next readings within ``window`` seconds belong to this tile."""
         self.armed, self.armed_at = (int(tile[0]), int(tile[1])), self.clock()
         self.stamp = self.clock()
 

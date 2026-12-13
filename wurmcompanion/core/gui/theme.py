@@ -1,10 +1,10 @@
-"""Central QSS theme and palette (0.4.5).
+"""Central QSS theme and palette.
 
 Two looks, same widget object names:
 
 * ``fantasy`` (default) — dark-fantasy forge: near-black panels, warm amber / forge-orange accents, subtle glow
   on the Start button, stamina-style progress bars.
-* ``classic`` — the previous 0.4.4 dark theme, kept as a Settings fallback.
+* ``classic`` — the previous dark theme, kept as a Settings fallback.
 
 ``set_theme`` / ``apply`` mutate the module-level colour constants and ``QSS`` so existing ``theme.ACCENT`` lookups
 pick up the active palette.

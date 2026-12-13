@@ -1,4 +1,4 @@
-"""ToolsHub: wires the Stage A tools to the Controller's log events (every event the tailer reads)."""
+"""ToolsHub: wires the tools to the Controller's log events (every event the tailer reads)."""
 from __future__ import annotations
 
 import os

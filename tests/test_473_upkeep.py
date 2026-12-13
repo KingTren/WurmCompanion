@@ -1,4 +1,4 @@
-"""0.4.7 deed upkeep calculator: WU rates, labelled estimate, days left."""
+"""deed upkeep calculator: WU rates, labelled estimate, days left."""
 from __future__ import annotations
 
 from wurmcompanion.core.info.upkeep import (MINIMUM_UPKEEP, estimate, format_irons, perimeter_tiles)

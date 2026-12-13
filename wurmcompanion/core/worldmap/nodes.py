@@ -48,8 +48,8 @@ class Node:
     ts: float = field(default_factory=time.time)
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     server: str = ""               # '' = shown on every server (imports without a server column)
-    count: int = 0                 # 0.3.2: kind 'mined' = ore mined at this tile (vein mining, from the log)
-    # 0.4.1 node contract (set for records coming from NodeDB; defaults for the other providers)
+    count: int = 0                 # kind 'mined' = ore mined at this tile (vein mining, from the log)
+    # node contract (set for records coming from NodeDB; defaults for the other providers)
     confidence: float = -1.0       # -1 = not a contract record
     observed: str = ""             # ISO8601
     layer: str = ""                # 'surface' | 'cave'
@@ -128,7 +128,7 @@ def node_from_record(r, n_sup: int = 0) -> Node:
 
 
 class FileNodeProvider(NodeProvider):
-    """The 'Imported nodes' layer, backed by the 0.4.1 node contract (:mod:`nodedb`): every source (public map import, stamped
+    """The 'Imported nodes' layer, backed by the node contract (:mod:`nodedb`): every source (public map import, stamped
     prospect / analyse readings, manual ore pins) lives in one versioned file with merge rules.  Imports accept the schema-2 JSON /
     CSV and the old x, y, type, quality sheets (migrated)."""
     id = "imported"
@@ -202,7 +202,7 @@ class LogOreProvider(NodeProvider):
         self.stamp = 0.0
         self._last_tile: Optional[Node] = None
         self._analysing = False
-        self.mined_enabled: Callable[[], bool] = lambda: True     # 0.3.2: Settings.map_mined_ore
+        self.mined_enabled: Callable[[], bool] = lambda: True     # Settings.map_mined_ore
         self.mined_unplaced = 0                                     # ore mined while no "I'm here" was set
         self.advance_prompt = ""                                    # 'the wall broke - step forward and press I'
         self._saved_at = 0.0

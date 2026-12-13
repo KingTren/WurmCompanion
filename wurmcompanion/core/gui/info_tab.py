@@ -1,4 +1,4 @@
-"""0.4.5 Info tab: harvests, players online, currency (passive /balances), deed upkeep calculator (Wurmpedia Settlement rates).
+"""Info tab: harvests, players online, currency (passive /balances), deed upkeep calculator (Wurmpedia Settlement rates).
 
 Network only for public stats.  Currency is parsed from the _Event log; we never type into Wurm.
 """
@@ -202,7 +202,7 @@ class InfoTab(QWidget):
         self.upkeep_lbl = self._top_label("", "muted")
         self.upkeep_lbl.setWordWrap(True)
         up_box.layout().addWidget(self.upkeep_lbl)
-        self.deed_note_lbl = self._top_label("", "muted")             # 0.4.12: where W x H came from
+        self.deed_note_lbl = self._top_label("", "muted")             # where W x H came from
         up_box.layout().addWidget(self.deed_note_lbl)
         up_box.layout().addStretch(1)
         for w in (self.up_w, self.up_h, self.up_peri, self.up_guards, self.up_cits):
@@ -225,7 +225,7 @@ class InfoTab(QWidget):
         root.addWidget(credit)
 
         self._recompute_upkeep()
-        try:                                         # 0.4.12: a deed plan that was imported already fills Deed tiles
+        try:                                         # a deed plan that was imported already fills Deed tiles
             from .. import deedplan
             cur = getattr(self.ctl, "current_deed", None)
             plan = cur() if callable(cur) else None
@@ -396,7 +396,7 @@ class InfoTab(QWidget):
         self.cur_asof.setText(format_as_of(cur.as_of(), snap.get("now")))
 
     def apply_deed(self, plan):
-        """0.4.12: prefill Deed tiles (W x H) from an imported deed plan, but only from a complete deed line.  The export area
+        """prefill Deed tiles (W x H) from an imported deed plan, but only from a complete deed line.  The export area
         itself is bigger than the deed (it includes the surroundings), so it is never used.  Perimeter, guards, citizens and
         the fund are not in the file and are left alone."""
         from .. import deedplan

@@ -1,6 +1,6 @@
 """Loud alert sound (Windows: winsound; macOS: one system sound via afplay; elsewhere a no-op).  Runs in a daemon thread so it never blocks the caller.
 
-Safety rules (0.4.1): a GLOBAL MUTE (``set_muted`` / the "Mute all sounds" setting / env ``WC_MUTE=1``) silences every real sound
+Safety rules: a GLOBAL MUTE (``set_muted`` / the "Mute all sounds" setting / env ``WC_MUTE=1``) silences every real sound
 and system toast; it is always on under pytest and for ``--screenshot`` / ``--selftest`` runs, so tests and self-tests never beep.
 A pattern is played ONCE (never looped), is cut at ``MAX_MS`` in total, and a new alarm is ignored while the previous one is
 still playing."""

@@ -1,4 +1,4 @@
-"""0.4.5 currency readout: /balances compact lines, word-form bank updates, cache, no auto-typing."""
+"""currency readout: /balances compact lines, word-form bank updates, cache, no auto-typing."""
 from __future__ import annotations
 
 from wurmcompanion.core.events import Kind, parse_line

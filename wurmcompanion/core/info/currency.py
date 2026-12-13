@@ -1,4 +1,4 @@
-"""Passive currency readout (0.4.5).
+"""Passive currency readout.
 
 The player types ``/balances`` in Wurm (Wurm Companion never types it).  The game writes three lines to the
 ``_Event`` log, which we parse from the existing log tailer::

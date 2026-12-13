@@ -1,4 +1,4 @@
-"""0.4.5 disbanded-deed layer: snapshot diff, log join, re-found, optional WurmMaps, nodedb sync."""
+"""disbanded-deed layer: snapshot diff, log join, re-found, optional WurmMaps, nodedb sync."""
 from __future__ import annotations
 
 import re

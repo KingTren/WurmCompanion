@@ -1,4 +1,4 @@
-"""'Log source' control (0.4.1): which Wurm folder and character the app reads its logs from.  Shown in Settings > Log source."""
+"""'Log source' control: which Wurm folder and character the app reads its logs from.  Shown in Settings > Log source."""
 from __future__ import annotations
 
 from typing import Optional

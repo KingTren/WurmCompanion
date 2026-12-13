@@ -1,4 +1,4 @@
-"""Node import contract (0.4.1): ONE record format for every ore / node source on the Map tab, a versioned JSON / CSV file
+"""Node import contract: ONE record format for every ore / node source on the Map tab, a versioned JSON / CSV file
 format, and deterministic merge rules.
 
 Record::

@@ -62,3 +62,13 @@ Wurm Companion ships as a single PyInstaller one-file exe. Our Python code is in
   (https://www.qt.io/licensing).
 - OpenCV (opencv-python-headless, used only to read and write the cached map image): Apache-2.0.
 - NumPy: BSD-3-Clause.
+
+## Cave Map surface images
+
+The Cave Map tab's surface maps are downloaded only when the user presses "Download map", one PNG per server and map type,
+and kept in the data folder (never bundled with the program). The first choice is the Yaga community map
+(`https://womaps.yaga.info/<server>-terrain.png` / `-topo.png`, "(c) by Substr & Yaga"; Cadence also from cadence.yaga.host);
+an image the Map tab already downloaded from the Yaga map is reused instead of fetched again. Chaos and Defiance are not on
+the Yaga map, so they (and any server whose Yaga image cannot be reached) use the official Wurm Online map dumps
+((c) Code Club AB) as served by WurmMaps (`https://wurmmaps.com/<Server>/terrain.png` / `topo.png`). Deeds, highways, bridges
+and tunnels on the Overview come from the same public Yaga map data as the Map tab. The idea for the Cave Map came from Batty.

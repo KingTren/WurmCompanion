@@ -1,10 +1,10 @@
-"""Deed plan importer (0.4.12).
+"""Deed plan importer.
 
 Reads the ``deed.<name>.<yyyymmdd>.<hhmm>.MAP`` files the game's own "export deed plan" writes into the
 Wurm folder (Deed Planner style XML).  Nothing here touches the running game: it only parses a file the
 player exported.
 
-What the exports contain (catalogued from real files, see docs/game-notes.md 0.4.12):
+What the exports contain (catalogued from real files, see docs/game-notes.md):
 
 * ``<map width= height=>`` then one ``<tile x= y= height=>`` per grid point.  The records run 0..width and
   0..height inclusive, so a ``width=64 height=49`` header comes with 65 x 50 = 3,250 records.  The header is

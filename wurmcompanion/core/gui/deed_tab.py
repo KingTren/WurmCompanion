@@ -1,4 +1,4 @@
-"""Deed tab (0.4.12): import a deed plan export and look at it.
+"""Deed tab: import a deed plan export and look at it.
 
 Read-only.  Opens the ``deed.<name>.<date>.MAP`` the game's deed-plan export wrote into the Wurm folder (found
 automatically, newest per deed, or picked with Browse) and draws it top-down: ground colours, optional height

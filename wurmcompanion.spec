@@ -13,7 +13,7 @@ datas = [("wurmcompanion/assets", "wc_assets")]
 binaries = []
 hidden = ["wurmcompanion.app", "wurmcompanion.window", "wurmcompanion.controller", "wurmcompanion.settings",
           "wurmcompanion.guard", "wurmcompanion.core.deed_export_help",
-          "wurmcompanion.core.gui.info_tab", "wurmcompanion.core.gui.map_tab", "wurmcompanion.core.gui.deed_tab",
+          "wurmcompanion.core.gui.info_tab", "wurmcompanion.core.gui.map_tab", "wurmcompanion.core.gui.cave_tab", "wurmcompanion.core.worldmap.cavemap", "wurmcompanion.core.gui.deed_tab",
           "wurmcompanion.core.gui.tools_tab", "wurmcompanion.core.gui.log_source", "wurmcompanion.core.gui.theme",
           "wurmcompanion.core.gui.icons", "wurmcompanion.core.gui.widgets", "wurmcompanion.core.deedplan",
           "wurmcompanion.core.info", "wurmcompanion.core.info.calendar", "wurmcompanion.core.info.population",

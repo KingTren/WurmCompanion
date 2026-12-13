@@ -42,8 +42,8 @@ def selftest(report_path: str) -> int:
         theme.apply(app, "forge")
         ctl = CompanionController(CompanionSettings(), save=False)
         win = CompanionWindow(ctl)
-        for name in ("Info", "Map", "Deed", "Tools", "Journal"):
-            getattr(win, "show_" + name.lower())()
+        for name in ("Info", "Map", "Cave Map", "Deed", "Tools", "Journal"):
+            getattr(win, "show_" + name.lower().replace(" ", ""))()
             lines.append("tab %s built" % name)
         t = win.show_tools("market")
         tool_pages = [t.tabText(i) for i in range(t.count())]
@@ -193,7 +193,7 @@ def _start_update_housekeeping(win) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="wurmcompanion")
-    ap.add_argument("--tab", default="", choices=["", "info", "map", "deed", "tools", "journal"], help="open this tab at start")
+    ap.add_argument("--tab", default="", choices=["", "info", "map", "cave", "deed", "tools", "journal"], help="open this tab at start")
     ap.add_argument("--page", default="skills", help="with --tab tools: skills|timers|alerts|session|market; with --tab journal: deliveries|affinities|rarity|animals|bank|friends|area events|deeds")
     ap.add_argument("--screenshot", metavar="PNG", help="render the window to PNG and exit (nothing is saved, no sound)")
     ap.add_argument("--selftest", metavar="TXT", help="open every tab and write a report of loaded / bundled forbidden modules, then exit")
@@ -250,6 +250,8 @@ def main(argv=None) -> int:
                 win.show_tools(args.page)
             elif args.tab == "journal":
                 win.show_journal(args.page if args.page != "skills" else "deliveries")
+            elif args.tab == "cave":
+                win.show_cavemap()
             else:
                 getattr(win, "show_" + args.tab)()
         except Exception:

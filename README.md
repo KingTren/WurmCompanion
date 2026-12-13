@@ -50,6 +50,11 @@ anything odd as a GitHub issue.
   - Community map data, only when you press "Refresh map data" on the Map tab: `https://womaps.yaga.info/`,
     `https://cadence.yaga.host/` (fallback), `https://wurmmaps.xyz/<server>/heightmap.png` (fallback), and
     `https://wurmmaps.xyz/APIs/marker-delegate.php` only if you turn on the optional WurmMaps disbanded-deeds layer.
+  - Cave Map surface images, only when you press "Download map" on the Cave Map tab: `https://womaps.yaga.info/<server>-terrain.png`
+    or `-topo.png` (the Yaga map), `https://cadence.yaga.host/` (fallback for Cadence), and, for servers the Yaga map does not
+    cover (Chaos, Defiance) or when it cannot be reached, the official map dumps at `https://wurmmaps.com/<Server>/terrain.png`
+    or `topo.png` (which currently redirects to `https://wurmmaps.xyz/`). "Get deeds and highways" on the same tab makes the same
+    request as the Map tab's refresh, without the images.
 - **Update check.** Once a day, at start, it asks GitHub whether a newer release exists, with one request to
   `https://api.github.com/repos/KingTren/WurmCompanion/releases/latest`. That request carries only the usual details (the
   program name and version in the User-Agent, and your IP address, as any web request does); it runs in the background,
@@ -163,6 +168,36 @@ The macOS app is built by the GitHub Actions workflow with `wurmcompanion-mac.sp
     wurmcompanion/guard.py    the list of packages that must never be loaded or bundled (input / screen reading)
     tests/                    the test suite
     docs/                     THIRD_PARTY credits and the feature audit
+
+## Cave Map
+
+The Cave Map tab is a hand-kept map of your tunnels, boat mines and mines, on the same tile grid as the surface. Pick a server,
+make a mine (one map per mine or tunnel project, saved automatically), set where you are by clicking the map or typing a tile,
+and mark tiles as you dig: open tunnel, reinforced, rock, the ores, marble, slate, sandstone, rock salt, water, plus notes.
+The **Mine view** shows only your tiles on a clean grid; the **Overview** shows the server's surface map with the mine's
+outline, deeds and highways, and a deed search. Click a mine's outline to jump back into the Mine view. The Overview zooms in to single tiles (up to 64 px per tile), with faint grid lines at high zoom. Switching between the
+two views is done only with the button (or V). **Set mine start** on the Overview lets you click the tile where the mine
+starts; that tile becomes the start (shown with a green marker) and your position, and Ctrl+Z undoes it. A mine without a
+start asks you to pick one; you can also type x, y. A **Brush size** selector (1 x 1 by default, 2 x 2, 3 x 3) makes Paint and Erase, and the marking keys (Space, Enter,
+Shift + arrow, Del), change a whole square as one undo step; for 2 x 2 the tile under the cursor is the top-left corner,
+for 3 x 3 it is the centre, and the hover highlight shows the square. [ and ] make the brush smaller or bigger. Setting your
+position, notes and the mine start always use one tile. Keys: arrows or
+W A S D move one tile, Shift + arrow steps and marks, Space marks with the selected type, Enter marks with the ore your log
+just reported ("You mine some iron ore."), M marks the tile as mined, Ctrl+Z / Ctrl+Y undo and redo. Your log is only used
+to suggest the ore type; it says nothing about where you are, so the position is always yours to set. Export a mine as a small
+`.cavemap.json` file to share it; Import adds a friend's file as a new mine. You can also load your own map image and line it
+up with two points whose tiles you know.
+
+A downloaded surface map is checked for a newer version in the background, at most once every 3 days while it is in use. The
+check asks the map host whether the image changed (a conditional request, or a HEAD request if needed) and downloads it again
+only if it did; if the check fails, the cached map stays. The tab shows "Map checked <date>" or "Updated from Yaga <date>".
+**Check map now** checks straight away. Untick **Check for a newer map every 3 days** to turn the automatic check off. Maps are kept in the `cavemap` folder of the data folder.
+
+## Credits
+
+- Cave mapping idea by Batty.
+- Surface maps, deeds and highways: the Yaga community maps (womaps.yaga.info, (c) Substr & Yaga). Servers the Yaga map does
+  not cover use the official Wurm Online map dumps ((c) Code Club AB) served by WurmMaps (wurmmaps.com). See `docs/THIRD_PARTY.md`.
 
 ## License
 

@@ -13,7 +13,7 @@ from typing import List, Optional
 CATEGORIES = ["Ore vein", "Cave entrance", "Unique/dragon sighting", "Treasure", "Deed", "Note"]
 CATEGORY_COLORS = {"Ore vein": "#c0562b", "Cave entrance": "#8d6e63", "Unique/dragon sighting": "#e53935",
                    "Treasure": "#ffd54f", "Deed": "#ffeb3b", "Note": "#4fc3f7"}
-SCHEMA_VERSION = 2                 # 0.4.1: files carry a schema_version (2 = same pin fields as before + the version key)
+SCHEMA_VERSION = 2                 # files carry a schema_version (2 = same pin fields as before + the version key)
 CSV_FIELDS = ["x", "y", "category", "label", "color", "note", "created", "id", "server"]
 
 
@@ -64,7 +64,7 @@ class PinStore:
         items = data.get("pins", []) if isinstance(data, dict) else data
         self.pins = [p for p in (_pin_from(d) for d in items if isinstance(d, dict)) if p]
         self.newer_schema = isinstance(data, dict) and int(data.get("schema_version", 1) or 1) > SCHEMA_VERSION
-        # 0.4.1 migration: a version-1 file (no schema_version) is kept once as pins.json.v1.bak and rewritten as schema 2
+        # migration: a version-1 file (no schema_version) is kept once as pins.json.v1.bak and rewritten as schema 2
         if (isinstance(data, dict) and "schema_version" not in data and bool(items)) or (isinstance(data, list) and bool(data)):
             try:
                 bak = self.path + ".v1.bak"

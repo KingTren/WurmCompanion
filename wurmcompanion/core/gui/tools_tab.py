@@ -1,4 +1,4 @@
-"""0.4.0 Stage A: the "Tools" tab - Skills / Timers / Alerts / Session / Market.  Reads only the user's own log events
+"""The "Tools" tab - Skills / Timers / Alerts / Session / Market.  Reads only the user's own log events
 (via the Controller's ToolsHub).  No input is ever sent to the game from here."""
 from __future__ import annotations
 

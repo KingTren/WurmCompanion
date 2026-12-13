@@ -65,7 +65,7 @@ class MapCache:
 
     def _save_meta(self, d: dict):
         m = self.read_json("meta", {}) or {}
-        m = {k: v for k, v in m.items() if isinstance(v, dict)}          # (drops pre-0.3.0 flat keys - there were none)
+        m = {k: v for k, v in m.items() if isinstance(v, dict)}          # (drops old flat keys)
         m[self.spec.slug] = d
         self.write_json("meta", m)
 

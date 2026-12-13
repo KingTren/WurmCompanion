@@ -177,7 +177,7 @@ def test_fresh_interpreter_opens_every_tab_without_input_modules(tmp_path):
         "from wurmcompanion.settings import CompanionSettings\n"
         "from wurmcompanion.window import CompanionWindow\n"
         "w = CompanionWindow(CompanionController(CompanionSettings(), save=False))\n"
-        "w.show_info(); w.show_map(); w.show_deed(); w.show_tools('skills'); w.show_tools('market'); w.show_journal('affinities'); w.show_journal('deeds')\n"
+        "w.show_info(); w.show_map(); w.show_cavemap(); w.show_deed(); w.show_tools('skills'); w.show_tools('market'); w.show_journal('affinities'); w.show_journal('deeds')\n"
         "bad = guard.audit_loaded()\n"
         "print('BAD', bad)\n"
         "sys.exit(1 if bad else 0)\n")
@@ -269,7 +269,7 @@ def test_window_has_exactly_the_read_only_tabs(qapp, tmp_path):
     from wurmcompanion.window import CompanionWindow
     w = CompanionWindow(_ctl(tmp_path))
     names = [w.tabs.tabText(i) for i in range(w.tabs.count())]
-    assert names == ["Info", "Map", "Deed", "Tools", "Journal"]
+    assert names == ["Info", "Map", "Cave Map", "Deed", "Tools", "Journal"]
     assert "Calibration" not in names
     labels = {b.text() for b in w.findChildren(__import__("PySide6.QtWidgets", fromlist=["QPushButton"]).QPushButton)}
     assert not labels & {"Start", "Pause", "Stop", "Resume", "Mini panel", "Calibration", "Setup wizard"}
@@ -377,7 +377,7 @@ def test_selftest_report_in_a_fresh_process(tmp_path):
                        cwd=str(ROOT), timeout=240)
     text = out.read_text() if out.exists() else ""
     assert r.returncode == 0 and "RESULT OK" in text, (r.stderr[-1500:], text)
-    assert "forbidden modules loaded: none" in text and text.count(" built") == 5
+    assert "forbidden modules loaded: none" in text and text.count(" built") == 6
 
 
 def test_spec_is_one_file_so_no_program_folder_ships():

@@ -1,4 +1,4 @@
-"""0.4.12: deed plan import (parser, summary, deed line, discovery, compare), the Deed tab, upkeep prefill, header fixes.
+"""deed plan import (parser, summary, deed line, discovery, compare), the Deed tab, upkeep prefill, header fixes.
 
 Fixtures are crops of real exports (tile data only, generic file names) plus a gzip of one whole export, all in
 tests/data/deedplan.  Synthetic XML covers odd input.

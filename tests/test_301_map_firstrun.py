@@ -1,4 +1,4 @@
-"""0.3.1: first-run experience of the Map tab and the 'Harmony by default' bug (a mouse wheel over the Server drop-down
+"""first-run experience of the Map tab and the 'Harmony by default' bug (a mouse wheel over the Server drop-down
 changed the server while scrolling the sidebar)."""
 import os
 import json

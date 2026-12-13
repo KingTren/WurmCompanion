@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0
+
+- New: Cave Map tab. Map tunnels and mines tile by tile on any server: a Mine view for mapping as you dig and an Overview with
+  the surface map, the mine's outline, deeds, highways and a deed search. Keyboard shortcuts, undo and redo, notes, several
+  mines per server, export and import to share maps, and your own map image lined up with two points. Cave mapping idea by Batty.
+- Cave Map: a downloaded surface map is checked for a newer version every 3 days in the background (only while it is in use),
+  and downloaded again only if it changed. The tab shows when the map was last checked or updated, and has a "Check map now"
+  button. Turn the automatic check off with "Check for a newer map every 3 days".
+- Cave Map: the Overview zooms in to single tiles (up to 64 px per tile) with faint grid lines, and zooming no longer switches
+  views; use the button or V.
+- Cave Map: new Brush size selector (1 x 1, 2 x 2, 3 x 3) for Paint, Erase and the marking keys, one undo step per square,
+  hover highlight at the brush size, [ and ] to change it. Adamantine and glimmersteel are not cave vein types and are not
+  offered.
+- Cave Map: new "Set mine start" button: pick the mine's entrance on the Overview (the tile under the cursor is highlighted
+  with its x, y), which sets the start and your position, with undo. A new mine asks you to pick its start.
+
 ## 2.2.0
 
 - Deliveries: marking a delivery as arrived or not arrived is much faster, and the per-row buttons fit in the row.

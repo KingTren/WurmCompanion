@@ -42,10 +42,10 @@ class Kind(str, Enum):
     REPAIR_FAIL = "repair_fail"        # "You fail to repair the low stone wall."  (real log; only seen on a wall)
     NO_REPAIR_NEEDED = "no_repair_needed"
     NEED_TOOL = "need_tool"            # names the material/tool the NEXT improve needs (see _NEED_RULES)
-    MATERIAL_TOO_LOW = "material_too_low"   # "The lump is too low quality to improve the branding iron."  (real log, 0.2.10 live test)
+    MATERIAL_TOO_LOW = "material_too_low"   # "The lump is too low quality to improve the branding iron."  (real log)
     LUMP_TOO_LOW = "material_too_low"       # alias: the lump is the case seen in the logs
     NOT_NEEDED = "not_needed"
-    # ore finding (0.3.0, Map tab).  VERIFIED in the owner's logs: PROSPECT_NEARBY, PROSPECT_TILE, TILE_QUALITY, FLINT_HERE.
+    # ore finding (Map tab).  VERIFIED in the owner's logs: PROSPECT_NEARBY, PROSPECT_TILE, TILE_QUALITY, FLINT_HERE.
     # UNVERIFIED there (wording from Wurmpedia "Analyse" + public parser tests): PROSPECT_NONE, ANALYSE_*.
     PROSPECT_NEARBY = "prospect_nearby"     # There is iron (normal quality) and iron (good quality) nearby.
     PROSPECT_NONE = "prospect_none"         # There is only rock nearby. / You find only rock here.
@@ -77,12 +77,12 @@ class Kind(str, Enum):
     WALL_BREAKS = "wall_breaks"        # "The wall breaks!"  (real log)
     MINE_BLOCKED = "mine_blocked"      # "There is no space to mine here. Clear the area first."  (real log)
     TUNNEL_BLOCK = "tunnel_block"
-    # 0.3.2 vein mining.  W = wording from Wurmpedia 'Mining' (not seen in the owner's logs yet); V = verified in his logs.
+    # vein mining.  W = wording from Wurmpedia 'Mining' (not seen in the owner's logs yet); V = verified in his logs.
     DROPSHAFT_WARN = "dropshaft_warn"  # W: "You hear falling rocks from the other side of the wall. A deep shaft will probably emerge."
     MINE_ABANDON = "mine_abandon"      # W: "The ground sounds strangely hollow and brittle. You have to abandon the mining operation."
     MINE_BURIED = "mine_buried"        # W: "The cave wall looks very unstable and dirt flows in. You would be buried alive"
     FLOOR_UNSTABLE = "floor_unstable"  # W: "Lowering the floor further would make the cavern unstable ..."
-    # 0.4.10 Quick Miner stop lines.  DEAD / CANNOT_MINE wording from WU server messages (same stock lines as WO).
+    # Mining stop lines.  DEAD / CANNOT_MINE use the game's stock wording.
     # TOOL_BROKEN: MethodsItems "falls apart with a crash" / "has been destroyed"; worn-out wording included.
     CANNOT_MINE = "cannot_mine"        # "You can't mine there." / "You cannot mine in a building." and similar
     DEAD = "dead"                      # "You are dead." / "You died but were instantly healed."
@@ -93,7 +93,7 @@ class Kind(str, Enum):
     NOT_HOT = "not_hot"                # "metal needs to be glowing hot while smithing." (Wurm Unlimited wording)
     FORGE_HOT = "forge_hot"            # "The forge is now burning as hot as it can get."  (real log)
     FORGE_FADING = "forge_fading"      # "The fire within the forge (The Smoke and Hammer) is starting to fade."  (real log)
-    NOT_HOLDING = "not_holding"        # "You must be holding the lump to do that."  (real log, 0.2.4 live test)
+    NOT_HOLDING = "not_holding"        # "You must be holding the lump to do that."  (real log)
     # digging / levelling
     DIG_START = "dig_start"
     DIG_OK = "dig_ok"
@@ -114,7 +114,7 @@ class Kind(str, Enum):
     PM = "pm"                          # a line in a PM__<name> file (private chat)
     CHAT = "chat"                      # a line in another chat-channel file (_Local, CA_HELP, _Support, ...)
     WURM_TIME = "wurm_time"            # /time or login: "It is 10:55:40 on day of Tears in week 3 of the starfall of Silence in the year of 1148."
-    # 0.4.4 life / religion lines.  V = verified in the owner's _Event/_Skills logs (2024-09 .. 2026-12).
+    # life / religion lines.  V = verified in the owner's _Event/_Skills logs (2024-09 .. 2026-12).
     # Patterns written from the game's own wording (not copied from other tools).
     PRAY_START = "pray_start"          # V: "You start to pray at the altar of Vynora."
     PRAY_OK = "pray_ok"                # V: "You feel sincere devotion to Vynora."
@@ -125,16 +125,16 @@ class Kind(str, Enum):
     CREATURE_INTIMATE = "creature_intimate"  # wording quoted in Freedom chat, not yet in the owner's _Event
     BIRTH_GUESS = "birth_guess"        # wording quoted in GL-Freedom chat, not yet in the owner's _Event
     SERMON_END = "sermon_end"          # public wording; not yet in the owner's _Event
-    # 0.4.5 settlement lines (verified in the owner's _Event / Freedom logs).  No coordinates on the line.
+    # settlement lines (verified in the owner's _Event / Freedom logs).  No coordinates on the line.
     SETTLEMENT_DISBANDED = "settlement_disbanded"  # "The settlement of Port Khalifa has just been disbanded[ by Y]."
     SETTLEMENT_FOUNDED = "settlement_founded"      # "The settlement of X has just been founded by Y."
-    # 0.4.5 currency (verified in the owner's _Event).  Typed by the player via /balances; we only read the log.
+    # currency (verified in the owner's _Event).  Typed by the player via /balances; we only read the log.
     BANK_BALANCE = "bank_balance"                  # "Bank balance: 55s, 21i"
     MARKS = "marks"                                # "Marks: 36500"
     RIFT_POINTS = "rift_points"                    # "Rift Points: 258"
     BANK_NOW = "bank_now"                          # "New balance: 8 silver and 98 copper." / "Your available money in the bank is now ..."
     BANK_EMPTY = "bank_empty"                      # "You have no money in the bank."
-    # 0.4.7 fishing / farming.  Own patterns from WU server message wording (reference only).
+    # fishing / farming.  Own patterns from WU server message wording (reference only).
     # V = verified in the owner's WO _Event logs; U = not yet seen there (flagged in game-notes).
     FISH_CAST = "fish_cast"                # U: "You throw out the line and start fishing." / "You cast the line and start fishing."
     FISH_NIBBLE = "fish_nibble"            # U: "You feel something nibble on the line."
@@ -181,7 +181,7 @@ class Event:
 _R = re.compile
 # Ordered: first match wins.
 _RULES: list[tuple[re.Pattern, Kind, tuple]] = [
-    # 0.4.5: settlement announcements (Event / Freedom).  Own patterns from the game wording.
+    # settlement announcements (Event / Freedom).  Own patterns from the game wording.
     (_R(r"^The settlement of (.+?) has just been disbanded(?: by (.+))?\.$"), Kind.SETTLEMENT_DISBANDED, ("name", "by")),
     (_R(r"^The settlement of (.+?) has just been founded by (.+)\.$"), Kind.SETTLEMENT_FOUNDED, ("name", "by")),
     (_R(r"^Bank balance:\s*(.+)\s*$"), Kind.BANK_BALANCE, ("raw",)),
@@ -308,7 +308,7 @@ _RULES: list[tuple[re.Pattern, Kind, tuple]] = [
     (_R(r"^The (forge|smelter|oven|kiln|fire|campfire) is now burning as hot as it can get\.$"), Kind.FORGE_HOT, ("what",)),
     (_R(r"^The fire within the (forge|smelter|oven|kiln|campfire)\b.*? is starting to fade\.$"), Kind.FORGE_FADING, ("what",)),
     (_R(r"^You get (.+?)\.$"), Kind.ITEM_GOT, ("what",)),
-    # ---- ore finding (Map tab, 0.3.0) ----
+    # ---- ore finding (Map tab) ----
     (_R(r"^There (?:is|are) (.+?\(.+?quality\).*?) nearby\.$"), Kind.PROSPECT_NEARBY, ("veins",)),
     (_R(r"^(?:There is only rock nearby|You find only rocks? here)\.$"), Kind.PROSPECT_NONE, ()),
     (_R(r"^You would mine (.+?) here\.$"), Kind.PROSPECT_TILE, ("what",)),
@@ -316,7 +316,7 @@ _RULES: list[tuple[re.Pattern, Kind, tuple]] = [
     (_R(r"^You will find flint here!$"), Kind.FLINT_HERE, ()),
     (_R(r"^The range pole is (.+?) of you\.(?: Also you appear to be (\d+) dirt (higher|lower) than the range pole\.)?$"),
      Kind.RANGE_POLE, ("where", "dirt", "rel")),
-    # ---- prayer / meditation / animals (0.4.4; wording from the owner's logs unless noted) ----
+    # ---- prayer / meditation / animals (wording from the owner's logs unless noted) ----
     (_R(r"^You start to pray at the altar of (.+)\.$"), Kind.PRAY_START, ("deity",)),
     (_R(r"^You feel sincere devotion to (.+)\.$"), Kind.PRAY_OK, ("deity",)),
     (_R(r"^You can gain Faith from praying again in (\d+) minutes, and can do so (\d+) more times today\.$"),
@@ -328,7 +328,7 @@ _RULES: list[tuple[re.Pattern, Kind, tuple]] = [
     (_R(r"^You guess that (he|she|it) might give birth in (.+)\.$"), Kind.BIRTH_GUESS, ("they", "when")),
     (_R(r"^You finish this sermon\.$"), Kind.SERMON_END, ()),
 
-    # ---- 0.4.7 fishing (own patterns from WU wording; unverified in the owner's WO logs unless noted)
+    # ---- fishing (own patterns from WU wording; unverified in the owner's WO logs unless noted)
     (_R(r"^You (?:throw out|cast) the line and start fishing\.$"), Kind.FISH_CAST, ()),
     (_R(r"^You feel something nibble on the line\.$"), Kind.FISH_NIBBLE, ()),
     (_R(r"^You hooked nothing while reeling in your line\.$"), Kind.FISH_NOTHING, ()),
@@ -352,7 +352,7 @@ _RULES: list[tuple[re.Pattern, Kind, tuple]] = [
     (_R(r"^You can't swim and fish at the same time\.$"), Kind.FISH_BLOCKED, ()),
     (_R(r"^You (?:are too heavily loaded|wouldn't be able to carry the fish)\. Drop something first\.$"), Kind.FISH_BLOCKED, ()),
 
-    # ---- 0.4.7 farming (own patterns from WU wording; V = seen in the owner's WO logs)
+    # ---- farming (own patterns from WU wording; V = seen in the owner's WO logs)
     (_R(r"^You start to cultivate the soil\.$"), Kind.FARM_PREPARE_START, ()),  # V (WO)
     (_R(r"^You start preparing the field for sowing\.$"), Kind.FARM_PREPARE_START, ()),  # U (WU wording)
     (_R(r"^The field is now prepared for sowing\.$"), Kind.FARM_PREPARED, ()),

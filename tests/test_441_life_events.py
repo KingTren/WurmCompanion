@@ -1,4 +1,4 @@
-"""0.4.4 event kinds for prayer, meditation and animal care.
+"""event kinds for prayer, meditation and animal care.
 
 Patterns were written from the game's own wording.  Verified lines are copied from the
 owner's _Event / _Skills logs.  A few extra wordings were seen only as quotes in Freedom / GL-Freedom chat

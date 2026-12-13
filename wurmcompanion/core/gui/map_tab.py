@@ -1,4 +1,4 @@
-"""Map tab (0.3.0): a pan/zoom world map in the style of the Cadence community map (cadence.yaga.host by Substr & Yaga),
+"""Map tab: a pan/zoom world map in the style of the Cadence community map (cadence.yaga.host by Substr & Yaga),
 plus the user's own pins and the ore readings from the user's own Event log.
 
 Data: public community map data + a locally rendered base image, both downloaded ONLY when the user presses Refresh and
@@ -432,7 +432,7 @@ class MapTab(QWidget):
         self.pins = PinStore(self.cache.path("pins"))
         self.log_ore = LogOreProvider(self.cache.path("ore"), here=lambda: self.here, server=lambda: self.spec.name)
         self.log_ore.mined_enabled = lambda: bool(getattr(getattr(ctl, "settings", None), "map_mined_ore", True))
-        self.imported = FileNodeProvider(self.cache.path("nodes"))      # 0.4.1: backed by the node contract (worldmap.nodedb)
+        self.imported = FileNodeProvider(self.cache.path("nodes"))      # backed by the node contract (worldmap.nodedb)
         self.nodedb = self.imported.db
         from ..worldmap.deeds import DeedTracker
         self.deed_tracker = DeedTracker(self.cache.path("deeds"), server=self.spec.name, nodedb=self.nodedb)
@@ -982,7 +982,7 @@ class MapTab(QWidget):
 
     def _redraw_pins(self):
         try:
-            self.nodedb.sync_pins(self.pins.pins)              # 0.4.1: 'Ore vein' pins are manual_pin node records
+            self.nodedb.sync_pins(self.pins.pins)              # 'Ore vein' pins are manual_pin node records
         except Exception:
             pass
         self._clear("pins")
@@ -1017,7 +1017,7 @@ class MapTab(QWidget):
     def _draw_node(self, key: str, n: Node):
         before = len(self.items[key])
         self._draw_node_items(key, n)
-        if n.superseded:                                       # 0.4.1: kept but not current -> faded
+        if n.superseded:                                       # kept but not current -> faded
             for it, _z in self.items[key][before:]:
                 it.setOpacity(0.35)
 
@@ -1314,7 +1314,7 @@ class MapTab(QWidget):
             self.imported.export_file(path)
             self.tool_status.setText("Exported %d node records to %s" % (len(self.nodedb.records), os.path.basename(path)))
 
-    # ------------------------------------------------------------------ tile stamp (0.4.1)
+    # ------------------------------------------------------------------ tile stamp
     def _build_stamp_panel(self) -> QWidget:
         f = QFrame(); v = QVBoxLayout(f); v.setContentsMargins(8, 6, 8, 6); v.setSpacing(4)
         self.stamp_lbl = QLabel(""); self.stamp_lbl.setWordWrap(True)

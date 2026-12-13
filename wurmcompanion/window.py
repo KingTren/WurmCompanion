@@ -19,7 +19,7 @@ from wurmcompanion.core.gui.widgets import _px
 
 from . import TITLE, __version__
 
-TAB_NAMES = ("Info", "Map", "Deed", "Tools", "Journal")
+TAB_NAMES = ("Info", "Map", "Cave Map", "Deed", "Tools", "Journal")
 
 
 def assets_dir() -> str:
@@ -205,12 +205,12 @@ class CompanionWindow(QMainWindow):
         central.wrap = self.tabs_wrap
         self.holders = {}
         for name in TAB_NAMES:
-            h = QWidget(); h.setObjectName(name.lower() + "holder")
-            m = (12, 10, 12, 10) if name != "Map" else (0, 0, 0, 0)
+            h = QWidget(); h.setObjectName(name.lower().replace(" ", "") + "holder")
+            m = (12, 10, 12, 10) if name not in ("Map", "Cave Map") else (0, 0, 0, 0)
             QVBoxLayout(h).setContentsMargins(*m)
             self.holders[name] = h
             self.tabs.addTab(h, name)
-        self.info_tab = self.map_tab = self.deed_tab = self.tools_tab = self.journal_tab = None
+        self.info_tab = self.map_tab = self.cavemap_tab = self.deed_tab = self.tools_tab = self.journal_tab = None
         from wurmcompanion.core.gui.update_dialog import UpdateController
         self.updates = UpdateController(ctl, self)
         self.tabs.currentChanged.connect(self._tab_changed)
@@ -257,10 +257,12 @@ class CompanionWindow(QMainWindow):
             tw.setIconSize(QSize(18, 18) if forge else QSize(16, 16))
             for i in range(tw.count()):
                 name = tw.tabText(i)
-                if forge and name in TAB_GLYPHS:
-                    tw.setTabIcon(i, glyph_icon(TAB_GLYPHS[name], "#b3a487", "#2a1204"))
+                glyph = TAB_GLYPHS.get(name) or (TAB_GLYPHS.get("Map") if main and name == "Cave Map" else None)
+                if forge and glyph:
+                    tw.setTabIcon(i, glyph_icon(glyph, "#b3a487", "#2a1204"))
                 elif main:
-                    tw.setTabIcon(i, tab_icon(("info", "map", "deed", "tools", "info")[i % 5], theme.ACCENT))
+                    line = {"Info": "info", "Map": "map", "Cave Map": "map", "Deed": "deed", "Tools": "tools"}.get(name, "info")
+                    tw.setTabIcon(i, tab_icon(line, theme.ACCENT))
                 else:
                     tw.setTabIcon(i, QIcon())
         except Exception:
@@ -292,7 +294,7 @@ class CompanionWindow(QMainWindow):
     # ------------------------------------------------------------------ tabs
     def _tab_changed(self, idx: int):
         name = TAB_NAMES[idx] if 0 <= idx < len(TAB_NAMES) else ""
-        {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab,
+        {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Cave Map": self.ensure_cavemap_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab,
          "Journal": self.ensure_journal_tab}.get(name, lambda: None)()
 
     def ensure_info_tab(self):
@@ -316,6 +318,16 @@ class CompanionWindow(QMainWindow):
             self.holders["Map"].layout().addWidget(self.map_tab)
         return self.map_tab
 
+    def ensure_cavemap_tab(self):
+        if self.cavemap_tab is None:
+            from wurmcompanion.core.gui.cave_tab import CaveMapTab
+            self.cavemap_tab = CaveMapTab(self.ctl, parent=self.holders["Cave Map"])
+            self.holders["Cave Map"].layout().addWidget(self.cavemap_tab)
+        return self.cavemap_tab
+
+    def show_cavemap(self):
+        return self._show("Cave Map")
+
     def ensure_deed_tab(self):
         if self.deed_tab is None:
             from wurmcompanion.core.gui.deed_tab import DeedTab
@@ -334,7 +346,7 @@ class CompanionWindow(QMainWindow):
 
     def _show(self, name: str):
         self.tabs.setCurrentWidget(self.holders[name])
-        return getattr(self, "ensure_%s_tab" % name.lower())()
+        return getattr(self, "ensure_%s_tab" % name.lower().replace(" ", ""))()
 
     def show_info(self):
         return self._show("Info")
