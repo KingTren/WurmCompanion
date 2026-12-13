@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.4.0
+
+- New: My deeds on the Map tab. Mark your own deed tokens on top of the community map (Mark deed…, or right-click), per
+  character and server. They are drawn above the map's own deeds, can be found by name, edited or removed, and stay put
+  when the map data is refreshed. Each name can be used once per character and server. If the community map shows a
+  deed of the same name on another tile, the marker says "Yaga shows it at x, y".
+- Skills: reads the newest "dump skills" file of your character and shows your current levels at full precision; newer
+  skill log lines update single levels. Skill losses ("decreased by") are understood, the log import handles sessions
+  past midnight, and the skill history is kept per log folder (the old history carries over).
+- Timers: the meditation cooldown uses the time the game states in your log (no more fixed 30 minutes); the prayer timer
+  shows how many faith-eligible prayers the game says are left today; the sermon timer is labelled for the preacher.
+- Animals: the fixed 72-hour birth timer is gone; the Animal notebook keeps the game's own pregnancy estimate wording.
+- Upkeep: choose Freedom or Epic rules. Epic guards cost 1s, then 50c more for each extra guard (Wurmpedia).
+- Info: the harvest calendar says which part comes from Wurmpedia and which is a WurmNode planning window.
+- Cave Map: optional "Mark wall-break log lines at my position" (off by default). When on, "The wall will break soon."
+  marks only the tile you set as your position as Wall nearly open, and "The wall breaks!" marks it as an open tunnel.
+  New Wall nearly open type, and U marks it at your position.
+- Builds: a failed self-test fails the build; beta tags are published as pre-releases.
+
 ## 2.3.1
 
 - macOS: fixed server status, maps and update checks failing with a certificate error. Every network call now uses the
