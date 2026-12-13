@@ -1,4 +1,4 @@
-"""The user's own map pins (%APPDATA%\\WurmCompanion\\map\\pins.json) with JSON / CSV import and export."""
+"""The user's own map pins (map/pins.json in the WurmCompanion data folder) with JSON / CSV import and export."""
 from __future__ import annotations
 
 import csv

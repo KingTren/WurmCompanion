@@ -101,7 +101,7 @@ QTabWidget#maintabs > QTabBar::tab:selected {{ color: {p['ACCENT']}; }}
 """
 
     return f"""
-* {{ font-family: "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 13px; color: {p['TEXT']}; }}
+* {{ font-family: "Segoe UI", "Helvetica Neue", "Inter", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 13px; color: {p['TEXT']}; }}
 QMainWindow, QDialog, QWizard, QWizardPage {{ background: {p['BG']}; }}
 QWidget#central {{ background: {p['BG']}; }}
 QLabel {{ background: transparent; }}
@@ -145,7 +145,7 @@ QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus {{ border
 QComboBox::drop-down {{ border: none; width: 24px; }}
 QComboBox QAbstractItemView {{ background: {p['PANEL2']}; border: 1px solid {p['BORDER']};
     selection-background-color: {p['ACCENT_DIM']}; color: {p['TEXT']}; }}
-QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace; font-size: 12px;
+QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 12px;
     color: #c4cad8; background: {p['FEED']}; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 17px; height: 17px; border-radius: 5px; border: 1px solid {p['BORDER']}; background: {p['INPUT']}; }}
@@ -190,7 +190,7 @@ QTabBar::tab {{ background: {p['PANEL2']}; color: {p['MUTED']}; padding: 8px 16p
     border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px; margin-right: 3px; }}
 QTabBar::tab:selected {{ background: {p['PANEL']}; color: {p['TEXT']}; }}
 QPlainTextEdit {{ background: {p['PANEL2']}; color: {p['TEXT']}; border: 1px solid {p['BORDER']}; border-radius: 8px;
-    font-family: Consolas, "DejaVu Sans Mono", monospace; }}
+    font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; }}
 {start_extra}
 {tab_extra}
 {header_extra}
@@ -200,7 +200,7 @@ QPlainTextEdit {{ background: {p['PANEL2']}; color: {p['TEXT']}; border: 1px sol
 def _qss_modern(p: dict) -> str:
     """Modern, restrained look: neutral dark surfaces, one accent, flat controls, 8 px spacing grid."""
     return f"""
-* {{ font-family: "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 13px; color: {p['TEXT']}; }}
+* {{ font-family: "Segoe UI", "Helvetica Neue", "Inter", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 13px; color: {p['TEXT']}; }}
 QMainWindow, QDialog, QWizard, QWizardPage {{ background: {p['BG']}; }}
 QWidget#central {{ background: {p['BG']}; }}
 QLabel {{ background: transparent; }}
@@ -246,10 +246,10 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTe
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox QAbstractItemView {{ background: {p['PANEL2']}; border: 1px solid {p['BORDER']};
     selection-background-color: {p['ACCENT_DIM']}; color: {p['TEXT']}; outline: 0; }}
-QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace; font-size: 12px;
+QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 12px;
     color: #c4cad4; background: {p['FEED']}; }}
 QPlainTextEdit {{ background: {p['INPUT']}; color: {p['TEXT']}; border: 1px solid {p['BORDER']}; border-radius: 6px;
-    font-family: Consolas, "DejaVu Sans Mono", monospace; }}
+    font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 4px; border: 1px solid #3a414d; background: {p['INPUT']}; }}
 QCheckBox::indicator:checked {{ background: {p['ACCENT']}; border-color: {p['ACCENT']}; }}

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QToolTip, QComboBox, QDoubleSpinBox, Q
                                QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import theme
+from .. import paths
 from ..tools.market import fmt_money, parse_money
 from ..tools.timers import PRESETS
 from ..tools import session as session_mod
@@ -572,9 +573,9 @@ class AlertsPage(QWidget):
         super().__init__(parent)
         self.hub = ctl.tools
         v = QVBoxLayout(self)
-        v.addWidget(_note("Sound + Windows notification when a line in YOUR logs matches.  Separate from the DM safety shut-off "
+        v.addWidget(_note("Sound + %s notification when a line in YOUR logs matches.  Separate from the DM safety shut-off "
                           ".  For private messages only the sender is shown - message text "
-                          "is never stored."))
+                          "is never stored." % paths.notification_name()))
         self.table = _table(["Rule", "On", "Sound", "Popup", "Source", "Cooldown", "Pattern"])
         self.table.cellDoubleClicked.connect(self._toggle)
         v.addWidget(self.table, 2)

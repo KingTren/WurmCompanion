@@ -1,15 +1,40 @@
 """Locate the Wurm Online data folder, characters and display facts (read-only)."""
 from __future__ import annotations
 
+import glob
 import os
 import re
+import sys
 from typing import List
+
+
+def mac_wurm_dirs(home: str, volumes: str = "/Volumes") -> List[str]:
+    """Where the Wurm Online client keeps its per-user 'wurm' folder (the one with 'players/<name>/logs') on macOS.
+
+    - Official launcher: ~/wurm ("by default, on Mac, that's Home/wurm", Wurm Online forum, Technical Issues, "Crashing on Mac upon start").
+    - Steam: ~/Library/Application Support/Steam/steamapps/common/Wurm Online/gamedata (the client log names
+      ".../Steam/steamapps/common/Wurm Online/gamedata/players/<name>/logs/_Event.<yyyy-mm>.txt", forum, Mac Issues, "Client freezes and crashes").
+    A Steam library on another drive lives under /Volumes/<drive>/SteamLibrary/steamapps/common/Wurm Online/gamedata.
+    Only the folders that really exist (and contain 'players') are used by candidate_wurm_dirs()."""
+    steam_game = os.path.join(home, "Library", "Application Support", "Steam", "steamapps", "common", "Wurm Online")
+    out = [os.path.join(home, "wurm"), os.path.join(steam_game, "gamedata"), steam_game]
+    try:
+        for vol in sorted(glob.glob(os.path.join(volumes, "*"))):
+            for lib in ("SteamLibrary", "Steam", os.path.join("Library", "Application Support", "Steam")):
+                game = os.path.join(vol, lib, "steamapps", "common", "Wurm Online")
+                out += [os.path.join(game, "gamedata"), game]
+    except OSError:
+        pass
+    return out
 
 
 def candidate_wurm_dirs() -> List[str]:
     home = os.path.expanduser("~")
-    cands = [os.path.join(home, "wurm"), os.path.join(home, "Wurm"),
-             os.path.join(home, "Documents", "wurm")]
+    cands = []
+    if sys.platform == "darwin":
+        cands += mac_wurm_dirs(home)
+    cands += [os.path.join(home, "wurm"), os.path.join(home, "Wurm"),
+              os.path.join(home, "Documents", "wurm")]
     for env in ("LOCALAPPDATA", "APPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)"):
         base = os.environ.get(env)
         if base:

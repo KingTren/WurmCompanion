@@ -86,3 +86,89 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-macos:
+    # Unsigned macOS beta: a windowed WurmCompanion.app built on an Apple Silicon (arm64) runner, zipped as WurmCompanion-mac.zip.
+    # Waits for the Windows job so that, on a v* tag, the release already exists when the zip is attached to it.
+    needs: build
+    runs-on: macos-latest
+    permissions:
+      id-token: write
+      attestations: write
+      contents: write
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@v4.2.2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5.3.0
+        with:
+          python-version: "3.12.10"
+
+      - name: Install pinned requirements
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-lock-macos.txt
+
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(python -c "import wurmcompanion; print(wurmcompanion.__version__)")"
+          if [ "$tag" != "$ver" ]; then echo "Tag $tag does not match app version $ver"; exit 1; fi
+
+      - name: Run the tests
+        env:
+          WC_MUTE: "1"
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q tests
+
+      - name: Build the app
+        run: python -m PyInstaller --noconfirm --distpath dist --workpath build wurmcompanion-mac.spec
+
+      - name: Seal the app with an ad-hoc signature
+        run: |
+          codesign --force --deep --sign - dist/WurmCompanion.app
+          codesign --verify --deep --strict --verbose=2 dist/WurmCompanion.app
+          lipo -archs dist/WurmCompanion.app/Contents/MacOS/WurmCompanion
+          find dist/WurmCompanion.app -name icon.png | head -n 1 | grep -q icon.png
+
+      - name: Self-test the app
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          dist/WurmCompanion.app/Contents/MacOS/WurmCompanion --selftest build/selftest.txt
+          cat build/selftest.txt
+          grep -q 'RESULT OK' build/selftest.txt
+
+      - name: Zip the app and compute the SHA-256 checksum
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent dist/WurmCompanion.app dist/WurmCompanion-mac.zip
+          (cd dist && shasum -a 256 WurmCompanion-mac.zip > WurmCompanion-mac.zip.sha256)
+          cat dist/WurmCompanion-mac.zip.sha256
+          ls -l dist/WurmCompanion-mac.zip
+
+      - name: Attest the build provenance
+        uses: actions/attest-build-provenance@v2.2.3
+        with:
+          subject-path: dist/WurmCompanion-mac.zip
+
+      - name: Upload the build (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4.6.0
+        with:
+          name: WurmCompanion-mac
+          path: |
+            dist/WurmCompanion-mac.zip
+            dist/WurmCompanion-mac.zip.sha256
+
+      - name: Attach the zip to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2.2.1
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            dist/WurmCompanion-mac.zip
+            dist/WurmCompanion-mac.zip.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

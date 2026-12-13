@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from . import discovery
+from . import discovery, paths
 
 
 @dataclass
@@ -70,10 +70,10 @@ def check(wurm_dir: str, character: str = "", now: Optional[float] = None) -> Lo
         sub = next((s for s in ("wurm", "Wurm") if os.path.isdir(os.path.join(d, s, "players"))), "")
         c.error = ("This folder has no 'players' folder, so it is not the Wurm folder%s." %
                    ((" - did you mean %s?" % os.path.join(d, sub)) if sub else
-                    ". Pick the folder that contains 'players' (often C:\\Users\\<you>\\wurm)"))
+                    ". Pick the folder that contains 'players' (often %s)" % paths.wurm_folder_example()))
         return c
     if not os.access(players, os.R_OK):
-        c.error = "Windows does not let this app read %s. Check the folder's permissions." % players
+        c.error = "%s does not let this app read %s. Check the folder's permissions." % (paths.os_name(), players)
         return c
     c.characters = discovery.list_characters(d)
     if not c.characters:
@@ -89,7 +89,7 @@ def check(wurm_dir: str, character: str = "", now: Optional[float] = None) -> Lo
     c.character = match
     c.log_dir = os.path.join(players, match, "logs")
     if not os.access(c.log_dir, os.R_OK):
-        c.error = "Windows does not let this app read %s." % c.log_dir
+        c.error = "%s does not let this app read %s." % (paths.os_name(), c.log_dir)
         c.log_dir = ""
         return c
     c.event_file = os.path.join(c.log_dir, "_Event.%s.txt" % time.strftime("%Y-%m", time.localtime(now)))

@@ -1,4 +1,4 @@
-"""Local cache of downloaded map data (%APPDATA%\\WurmCompanion\\map\\) and the user-pressed Refresh download."""
+"""Local cache of downloaded map data (map/ in the WurmCompanion data folder) and the user-pressed Refresh download."""
 from __future__ import annotations
 
 import json

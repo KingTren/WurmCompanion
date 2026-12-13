@@ -2,7 +2,7 @@
 plus the user's own pins and the ore readings from the user's own Event log.
 
 Data: public community map data + a locally rendered base image, both downloaded ONLY when the user presses Refresh and
-cached in %APPDATA%\\WurmCompanion\\map\\.  Nothing here touches the game client, its memory or its network traffic.
+cached in the map folder of the WurmCompanion data folder.  Nothing here touches the game client, its memory or its network traffic.
 """
 from __future__ import annotations
 
@@ -397,7 +397,7 @@ class NoWheelCombo(QComboBox):
 
 # ====================================================================== the tab
 class MapTab(QWidget):
-    """The Map tab.  ``cache_dir`` overrides %APPDATA%\\WurmCompanion\\map (tests); ``ctl`` (Controller) feeds log events."""
+    """The Map tab.  ``cache_dir`` overrides the WurmCompanion data folder's map folder (tests); ``ctl`` (Controller) feeds log events."""
 
     AUTO_DOWNLOAD = True           # first time the tab is shown with nothing downloaded: start the download (tests switch it off)
     LOD = {"deed_label": 0.42, "special_label": 1.1, "resource_label": 0.25, "segment_label": 1.6}
@@ -1092,9 +1092,10 @@ class MapTab(QWidget):
             hosts = " or ".join(n for n, _u in self.cache.pages()) or "the map host"
             self.empty_title.setText("%s map: nothing downloaded yet" % self.spec.name)
             self.empty_lbl.setText("The map needs %s. They are not part of %s - one download (about 10 MB) from %s "
-                                   "fetches them and keeps them on this PC (%%APPDATA%%\\%s\\map). "
+                                   "fetches them and keeps them on this %s (%s%smap). "
                                    "Nothing from the game is read or sent."
-                                   % (" and ".join(need), _paths.app_name(), hosts, _paths.app_dir_name()))
+                                   % (" and ".join(need), _paths.app_name(), hosts, "Mac" if _paths.is_mac() else "PC",
+                                      _paths.data_dir_text(), "/" if _paths.is_mac() else "\\"))
             busy = self._refreshing
             self.empty_btn.setEnabled(not busy)
             self.empty_btn.setText("Downloading..." if busy else ("Try again" if self._last_errors else "Download map data"))

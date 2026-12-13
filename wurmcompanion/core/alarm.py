@@ -1,4 +1,4 @@
-"""Loud alert sound (Windows: winsound; elsewhere a no-op).  Runs in a daemon thread so it never blocks the caller.
+"""Loud alert sound (Windows: winsound; macOS: one system sound via afplay; elsewhere a no-op).  Runs in a daemon thread so it never blocks the caller.
 
 Safety rules (0.4.1): a GLOBAL MUTE (``set_muted`` / the "Mute all sounds" setting / env ``WC_MUTE=1``) silences every real sound
 and system toast; it is always on under pytest and for ``--screenshot`` / ``--selftest`` runs, so tests and self-tests never beep.
@@ -68,6 +68,17 @@ def play_alarm(pattern=PATTERN, beep=None) -> threading.Thread:
                     if budget <= 0 or muted():
                         break
                     winsound.Beep(max(37, min(32767, int(hz))), max(1, min(2000, int(ms)))); budget -= ms
+            elif sys.platform == "darwin":
+                # macOS: one short system sound through the built-in player (never looped, cut at MAX_MS, never when muted)
+                snd = "/System/Library/Sounds/Sosumi.aiff"
+                if os.path.exists(snd) and not muted():
+                    import subprocess
+                    p = subprocess.Popen(["/usr/bin/afplay", snd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL)
+                    try:
+                        p.wait(timeout=MAX_MS / 1000.0)
+                    except Exception:
+                        p.kill()
             else:
                 time.sleep(0)
         except Exception:

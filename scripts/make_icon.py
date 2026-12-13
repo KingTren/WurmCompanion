@@ -8,6 +8,7 @@ softens the edge, crops to a square around the shield, hammer and quill, and wri
 
     wurmcompanion/assets/icon.png   256 px, transparent background (window, taskbar and tray icon)
     wurmcompanion/assets/icon.ico   16, 24, 32, 48, 64, 128 and 256 px (exe icon); the small sizes are sharpened a little
+    wurmcompanion/assets/icon.icns  16 to 512 px (macOS app icon, used by wurmcompanion-mac.spec)
 
 Needs numpy, OpenCV and Pillow (development only).
 """
@@ -20,6 +21,7 @@ from PIL import Image, ImageFilter
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wurmcompanion", "assets")
 SIZES = (16, 24, 32, 48, 64, 128, 256)
+ICNS_SIZES = (16, 32, 64, 128, 256, 512)
 
 
 def cut_out(src: str) -> Image.Image:
@@ -86,7 +88,9 @@ def main():
     png.save(os.path.join(ASSETS, "icon.png"), optimize=True)
     frames = [scaled(art, s) for s in SIZES]
     frames[-1].save(os.path.join(ASSETS, "icon.ico"), format="ICO", sizes=[(s, s) for s in SIZES], append_images=frames[:-1])
-    print("wrote icon.png and icon.ico in", os.path.normpath(ASSETS))
+    icns = [scaled(art, s) for s in ICNS_SIZES]
+    icns[-1].save(os.path.join(ASSETS, "icon.icns"), format="ICNS", append_images=icns[:-1])
+    print("wrote icon.png, icon.ico and icon.icns in", os.path.normpath(ASSETS))
 
 
 if __name__ == "__main__":

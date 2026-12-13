@@ -1,4 +1,4 @@
-"""Wurm Companion settings: %APPDATA%\\WurmCompanion\\settings.json (only the few read-only options this program has).
+"""Wurm Companion settings: settings.json in the WurmCompanion data folder (%APPDATA%\\WurmCompanion on Windows, ~/Library/Application Support/WurmCompanion on macOS) (only the few read-only options this program has).
 
 A fresh install starts with an empty Wurm folder and character.  The first start looks for the Wurm folder on this computer
 and then asks the user in the setup dialog; nothing is taken from any other program."""
@@ -12,8 +12,8 @@ from . import APP_NAME
 
 
 def data_dir() -> str:
-    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
-    d = os.path.join(base, APP_NAME)
+    from .core import paths
+    d = os.path.join(paths.user_data_base(), APP_NAME)
     os.makedirs(d, exist_ok=True)
     return d
 

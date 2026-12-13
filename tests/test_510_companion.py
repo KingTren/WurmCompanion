@@ -219,8 +219,12 @@ def test_personal_token_exception_is_narrow():
 def test_settings_path_is_wurmcompanion_appdata(tmp_path, monkeypatch):
     from wurmcompanion import settings as st
     monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path)); monkeypatch.setenv("USERPROFILE", str(tmp_path))
     p = st.settings_path()
-    assert p == str(tmp_path / "WurmCompanion" / "settings.json")
+    if sys.platform == "darwin":
+        assert p == str(tmp_path / "Library" / "Application Support" / "WurmCompanion" / "settings.json")
+    else:
+        assert p == str(tmp_path / "WurmCompanion" / "settings.json")
     s = st.CompanionSettings(); s.wurm_dir = "X"; s.save()
     assert json.loads(Path(p).read_text())["wurm_dir"] == "X"
 

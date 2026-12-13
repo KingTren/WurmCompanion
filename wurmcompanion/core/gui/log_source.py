@@ -6,7 +6,7 @@ from typing import Optional
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout)
 
-from .. import discovery, logsource
+from .. import discovery, logsource, paths
 from . import theme
 
 
@@ -20,7 +20,7 @@ class LogSourcePanel(QFrame):
         r1 = QHBoxLayout(); r1.setSpacing(8)
         lab = QLabel("Log source"); lab.setObjectName("h2")
         self.folder = QLineEdit(); self.folder.setPlaceholderText("Wurm folder (the one that contains 'players')")
-        self.folder.setToolTip("The folder that contains 'players', often C:\\Users\\<you>\\wurm")
+        self.folder.setToolTip("The folder that contains 'players', often %s" % paths.wurm_folder_example())
         self.b_browse = QPushButton("Browse..."); self.b_browse.clicked.connect(self._browse)
         self.b_detect = QPushButton("Auto-detect"); self.b_detect.clicked.connect(self._detect)
         self.combo = QComboBox(); self.combo.setMinimumWidth(140); self.combo.setToolTip("Character (folders found in players/)")

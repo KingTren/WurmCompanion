@@ -1,0 +1,17 @@
+# Exact versions used by the macOS build (Python 3.12, Apple Silicon). Same pins as requirements-lock.txt without the Windows-only
+# packages (pefile, pywin32-ctypes), plus macholib, which PyInstaller needs on macOS. Used by the release workflow.
+altgraph==0.17.5
+colorama==0.4.6
+iniconfig==2.3.1
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+PySide6_Essentials==6.12.1
+pytest==9.2.0
+setuptools==84.2.1
+shiboken6==6.12.1
+macholib==1.16.3

@@ -139,9 +139,9 @@ QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QPlainTe
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox QAbstractItemView {{ background: {p['INPUT']}; color: {p['TEXT']}; border: 1px solid #7a5d33;
     selection-background-color: #c8631c; selection-color: #ffffff; outline: 0; }}
-QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace; font-size: 12px;
+QPlainTextEdit#feed {{ font-family: "Cascadia Mono", "Consolas", "Menlo", "DejaVu Sans Mono", monospace; font-size: 12px;
     color: #e2d2ae; background: {p['FEED']}; border: 2px solid {IRON_DARK}; border-radius: 3px; }}
-QPlainTextEdit {{ font-family: Consolas, "DejaVu Sans Mono", monospace; }}
+QPlainTextEdit {{ font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 3px; border: 1px solid #5a4326; background: {p['INPUT']}; }}
 QCheckBox::indicator:checked {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffb45a, stop:1 #b2430f); border: 1px solid #5a2408; }}

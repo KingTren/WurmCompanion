@@ -1,6 +1,6 @@
 """Community map data published by cadence.yaga.host (Substr & Yaga) as ``window.sheetData`` in the page source.
 
-Downloaded only when the user presses Refresh, cached under %APPDATA%\\WurmCompanion\\map\\ and never bundled with the app.
+Downloaded only when the user presses Refresh, cached under map/ in the WurmCompanion data folder and never bundled with the app.
 """
 from __future__ import annotations
 
