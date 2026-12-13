@@ -8,7 +8,8 @@ if not exist .venv\Scripts\python.exe (
   .venv\Scripts\python -m pip install -r requirements-dev.txt || exit /b 1
 )
 .venv\Scripts\python -m pytest -q tests || exit /b 1
-.venv\Scripts\python -m PyInstaller --noconfirm --distpath dist --workpath build wurmcompanion.spec || exit /b 1
-dist\WurmCompanion.exe --selftest build\selftest.txt
+.venv\Scripts\python -m PyInstaller --clean --noconfirm --distpath dist --workpath build wurmcompanion.spec || exit /b 1
+start "" /wait dist\WurmCompanion.exe --selftest build\selftest.txt || exit /b 1
 type build\selftest.txt
+findstr /x /c:"RESULT OK" build\selftest.txt >nul || exit /b 1
 endlocal
