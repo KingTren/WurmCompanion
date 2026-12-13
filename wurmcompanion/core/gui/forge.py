@@ -124,6 +124,12 @@ QPushButton#pause {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #e9
 QPushButton#pause:disabled {{ background: #4a4228; color: #8a8160; border: 1px solid #3a341f; }}
 QPushButton#link {{ background: transparent; border: none; color: {p['ACCENT']}; padding: 4px 8px; }}
 QPushButton#link:hover {{ background: transparent; border: none; color: {EMBER}; text-decoration: underline; }}
+QWidget#deliverybuttons {{ background: transparent; }}
+QPushButton#deliverybtn {{ padding: 2px 10px; min-height: 16px; font-size: 12px; background: {plate}; color: {ON_IRON};
+    border: 1px solid {IRON_DARK}; border-top: 1px solid #5d564d; }}
+QPushButton#deliverybtn:hover {{ background: {plate_hot}; border: 1px solid {EMBER}; color: #ffe6bf; }}
+QPushButton#deliverybtn:checked {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffb45a, stop:1 #c2520f); color: #1e0d03;
+    border: 1px solid #ffd08a; }}
 QPushButton#iconbtn {{ padding: 4px 8px; min-width: 28px; }}
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{

@@ -120,7 +120,8 @@ def test_throttle_and_popup_for_new_slain_only():
     assert "new message" in f.status
 
 
-def test_failed_fetch_retries_after_a_minute():
+def test_failed_fetch_waits_the_normal_five_minutes():
+    """A failed fetch is retried on the normal 5-minute interval, not after a minute."""
     clk = FakeClock()
     calls = []
 
@@ -132,12 +133,22 @@ def test_failed_fetch_retries_after_a_minute():
     f.archive_base = lambda: ""
     f.refresh(["Testvale"], background=False)
     assert "Could not read: Testvale" in f.status
-    clk.t += 30
-    f.refresh(["Testvale"], background=False)
+    assert af.MIN_RETRY == af.REFRESH_SECONDS == 300.0
+    for _ in range(4):                                   # 1, 2, 3 and 4 minutes later: no retry yet
+        clk.t += 60
+        assert not f.due(["Testvale"])
+        f.refresh(["Testvale"], background=False)
     assert len(calls) == 1
-    clk.t += 31
+    clk.t += 60                                          # 5 minutes after the failed attempt
+    assert f.due(["Testvale"])
     f.refresh(["Testvale"], background=False)
     assert len(calls) == 2
+    clk.t += 299
+    f.refresh(["Testvale"], background=False)
+    assert len(calls) == 2                               # still failing: again only after 5 minutes
+    clk.t += 1
+    f.refresh(["Testvale"], background=False)
+    assert len(calls) == 3
 
 
 def test_hub_history_path_and_controller_servers(tmp_path):

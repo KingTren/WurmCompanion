@@ -134,6 +134,9 @@ QPushButton#stop:disabled {{ background: #45252a; color: #86595e; border: 1px so
 QPushButton#link {{ background: transparent; border: none; color: {p['ACCENT']}; padding: 4px 8px; }}
 QPushButton#link:hover {{ text-decoration: underline; }}
 QPushButton#iconbtn {{ padding: 6px 8px; min-width: 32px; }}
+QWidget#deliverybuttons {{ background: transparent; }}
+QPushButton#deliverybtn {{ padding: 2px 10px; min-height: 16px; }}
+QPushButton#deliverybtn:checked {{ background: {p['ACCENT']}; color: {p['PANEL']}; border-color: {p['ACCENT']}; }}
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{
     background: {p['INPUT']}; border: 1px solid {p['BORDER']}; border-radius: 7px; padding: 6px 8px;
@@ -232,6 +235,9 @@ QPushButton#start:disabled, QPushButton#stop:disabled, QPushButton#pause:disable
 QPushButton#link {{ background: transparent; border: none; color: {p['ACCENT']}; padding: 4px 8px; }}
 QPushButton#link:hover {{ text-decoration: underline; }}
 QPushButton#iconbtn {{ padding: 4px 8px; min-width: 28px; }}
+QWidget#deliverybuttons {{ background: transparent; }}
+QPushButton#deliverybtn {{ padding: 2px 10px; min-height: 16px; }}
+QPushButton#deliverybtn:checked {{ background: {p['ACCENT']}; color: {p['PANEL']}; border-color: {p['ACCENT']}; }}
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{
     background: {p['INPUT']}; border: 1px solid {p['BORDER']}; border-radius: 6px; padding: 5px 8px; min-height: 18px;

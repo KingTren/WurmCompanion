@@ -53,23 +53,24 @@ class _Page(QWidget):
 
 
 class DeliveriesPage(_Page):
+    COL_ARRIVED = 5
+
     def __init__(self, ctl, parent=None):
         super().__init__(ctl, "Deliveries and mail read from your event log.  The game does not log when a delivery arrives, "
-                              "so tick 'Arrived' yourself; examining the sealed crate marks it 'crate seen'.  The bank column is "
-                              "your balance when you accepted, if the game logged one.", parent)
+                              "so mark it yourself with the 'Arrived' / 'Not arrived' buttons on its row; examining the sealed "
+                              "crate marks it 'crate seen'.  The bank column is your balance when you accepted, if the game "
+                              "logged one.", parent)
         self.status = QLabel(); self.v.addWidget(self.status)
         self.table = _table(["When", "Type", "Who", "Status", "Bank", "Arrived", "Note"])
         self.v.addWidget(self.table, 1)
         row = QHBoxLayout()
         self.note = QLineEdit(); self.note.setPlaceholderText("note for the selected delivery")
-        for label, fn in (("Mark arrived", lambda: self._mark(True)), ("Not arrived", lambda: self._mark(False)),
-                          ("Save note", self._save_note)):
-            b = QPushButton(label); b.clicked.connect(fn); row.addWidget(b)
-        row.insertWidget(0, self.note, 1)
+        b = QPushButton("Save note"); b.clicked.connect(self._save_note)
+        row.addWidget(self.note, 1); row.addWidget(b)
         self.v.addLayout(row)
+        self._shown = None                     # ids of the rows whose buttons are on screen
 
-    def _mark(self, on):
-        eid = _sel_id(self.table)
+    def _mark(self, eid, on):
         if eid:
             self.j.delivery_mark(eid, on); self.refresh(True)
 
@@ -78,18 +79,48 @@ class DeliveriesPage(_Page):
         if eid:
             self.j.delivery_note(eid, self.note.text().strip()); self.note.clear(); self.refresh(True)
 
+    def _buttons(self, eid: str, arrived: bool) -> QWidget:
+        """One 'Arrived' and one 'Not arrived' button for this delivery; the current state is shown pressed."""
+        w = QWidget(); w.setObjectName("deliverybuttons")
+        h = QHBoxLayout(w); h.setContentsMargins(4, 2, 4, 2); h.setSpacing(4)
+        for text, on, tip in (("Arrived", True, "Mark this delivery as arrived"),
+                              ("Not arrived", False, "Mark this delivery as not arrived")):
+            b = QPushButton(text); b.setObjectName("deliverybtn"); b.setCheckable(True)
+            b.setChecked(bool(arrived) == on)
+            b.setToolTip(tip)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.ensurePolished()
+            b.setMinimumWidth(b.fontMetrics().horizontalAdvance(text) + 26)   # the column must fit both labels in full
+            b.clicked.connect(lambda _c=False, eid=eid, on=on: self._mark(eid, on))
+            h.addWidget(b)
+        h.addStretch(1)
+        return w
+
     def fill(self):
         d = self.j.deliveries
         w = d.waiting_to_accept()
         self.status.setText("Deliveries waiting to be accepted: %d    Mail waiting: %d" % (w, d.mail_waiting[1]))
         es = list(reversed(d.entries))
         kinds = {"in": "delivery in", "out": "delivery out", "mail_in": "mail in", "mail_out": "mail out"}
-        rows = []
+        rows, ids, states = [], [], []
         for e in es:
             u = self.j.delivery_user(e["id"])
+            states.append(bool(u.get("arrived")))
+            ids.append(e["id"])
             rows.append([_t(e["ts"]), kinds.get(e["kind"], e["kind"]), e["who"], e["status"], _m(e["bank"]),
-                         "yes" if u.get("arrived") else "", u.get("note", "")])
-        _fill(self.table, rows, [e["id"] for e in es])
+                         "", u.get("note", "")])
+        _fill(self.table, rows, ids)
+        key = tuple(zip(ids, states))
+        if key != self._shown or any(self.table.cellWidget(i, self.COL_ARRIVED) is None for i in range(len(ids))):
+            for i, (eid, arrived) in enumerate(zip(ids, states)):
+                self.table.setCellWidget(i, self.COL_ARRIVED, self._buttons(eid, arrived))
+            self._shown = key
+            if ids:
+                need = self.table.cellWidget(0, self.COL_ARRIVED).sizeHint().width() + 4
+                self.table.setColumnWidth(self.COL_ARRIVED, max(self.table.columnWidth(self.COL_ARRIVED), need))
+            for i in range(len(ids)):
+                cw = self.table.cellWidget(i, self.COL_ARRIVED)
+                self.table.setRowHeight(i, max(self.table.rowHeight(i), cw.sizeHint().height() + 2))
 
 
 class PricesPage(_Page):

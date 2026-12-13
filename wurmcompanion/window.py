@@ -1,4 +1,4 @@
-"""Wurm Companion main window: header, log source, and the five read-only tabs (Info, Map, Deed, Tools, Journal).
+"""Wurm Companion main window: header and the five read-only tabs (Info, Map, Deed, Tools, Journal).
 
 The tabs are built on first open; this window only reads and never sends input to the game."""
 from __future__ import annotations
@@ -38,10 +38,13 @@ class SettingsDialog(QDialog):
         self.setWindowTitle("%s - Settings" % TITLE)
         s = ctl.settings
         v = QVBoxLayout(self)
-        note = QLabel("Wurm Companion only reads your game logs and public web pages. The Wurm folder and character are set in "
-                      "the 'Log source' row at the top of the window.")
+        note = QLabel("Wurm Companion only reads your game logs and public web pages.")
         note.setWordWrap(True); note.setObjectName("muted")
         v.addWidget(note)
+        from wurmcompanion.core.gui.log_source import LogSourcePanel
+        self.log_source = LogSourcePanel(ctl, compact=False)
+        v.addWidget(self.log_source)
+        self.log_source.folder.setMinimumWidth(330)
         form = QFormLayout()
         self.c_mute = QCheckBox("Mute all sounds (timers and alerts)"); self.c_mute.setChecked(s.mute_sounds)
         self.c_sound = QCheckBox("Play a sound for timers and log alerts"); self.c_sound.setChecked(s.tools_sound)
@@ -57,7 +60,7 @@ class SettingsDialog(QDialog):
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
         v.addWidget(bb)
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(900)
 
     def accept(self):
         s = self.ctl.settings
@@ -85,7 +88,7 @@ class FirstRunDialog(QDialog):
         s = ctl.settings
         v = QVBoxLayout(self)
         note = QLabel("Welcome to Wurm Companion. Choose your Wurm folder (the one that contains 'players') and the character "
-                      "whose logs you want to read. You can change both later in the 'Log source' row at the top of the window. "
+                      "whose logs you want to read. You can change both later under Settings > Log source. "
                       "Wurm Companion only reads files and public web pages; it never sends input to the game.")
         note.setWordWrap(True)
         v.addWidget(note)
@@ -176,9 +179,6 @@ class CompanionWindow(QMainWindow):
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
         root.addWidget(self._header())
-        from wurmcompanion.core.gui.log_source import LogSourcePanel
-        self.log_source = LogSourcePanel(ctl)
-        root.addWidget(self.log_source)
 
         self.tabs = QTabWidget(); self.tabs.setObjectName("maintabs"); self.tabs.setDocumentMode(True)
         self.tabs_wrap = QWidget()                  # gives the Forge look an iron frame around the pages
@@ -221,7 +221,6 @@ class CompanionWindow(QMainWindow):
         self.tabs_wrap.layout().setContentsMargins(m, 0, m, m)
         self.tabs.setDocumentMode(not forge)        # document mode draws no page frame; the Forge look wants the parchment page
         self.ro_badge.setStyleSheet(theme.badge_style())
-        self.log_source.setStyleSheet(theme.logstrip_qss())
         for tw in (self.tabs, self.tools_tab, self.journal_tab):
             self._decorate_tabs(tw)
         self.centralWidget().update()

@@ -72,7 +72,7 @@ All screenshots are from version 2.0.1 with demo data (character "Demo").
 ## First start
 
 The setup dialog asks for your Wurm folder (the one that contains `players`) and your character. If the Wurm folder is
-found on this computer it is filled in for you; you can change it later in the "Log source" row at the top of the window.
+found on this computer it is filled in for you; you can change it later under Settings > Log source.
 Settings and cached data are kept in `%APPDATA%\WurmCompanion\`.
 
 ### Getting your deed plan file

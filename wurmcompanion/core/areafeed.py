@@ -46,7 +46,7 @@ DEFAULT_ARCHIVE_BASE = "https://raw.githubusercontent.com/KingTren/wurm-server-f
 ARCHIVE_MAX_AGE = 3600.0         # the archive is stale when index.json's "updated" (its last run) is over 60 minutes old;
                                  # a per-server "updated" only changes when new messages arrive, so it is not used
 REFRESH_SECONDS = 300.0          # never more often than every 5 minutes
-MIN_RETRY = 60.0                 # after a failed fetch, try again after a minute
+MIN_RETRY = REFRESH_SECONDS      # after a failed fetch, wait the normal 5 minutes before trying again
 TIMEOUT = 10.0
 
 F_FOUND = re.compile(r"^The settlement of (.+?) has just been founded by (.+?)\.$", re.I)
