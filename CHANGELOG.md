@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- Deliveries: marking a delivery as arrived or not arrived is much faster, and the per-row buttons fit in the row.
+- New: automatic update check. On launch (at most once a day) the app asks GitHub for the newest release and, if there is a
+  newer one, offers it. It asks before installing and checks the download against the release checksum. It can be turned off
+  in Settings. This works from 2.2.0 on; anyone on 2.1.0 or older downloads 2.2.0 by hand once.
+- New: macOS beta, for Apple Silicon only. It is unsigned.
+
 ## 2.1.0
 
 - Failed web fetches (server feeds and area events) are retried after the normal 5 minutes instead of after 1 minute.
