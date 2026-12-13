@@ -6,6 +6,8 @@ cached in the map folder of the WurmCompanion data folder.  Nothing here touches
 """
 from __future__ import annotations
 
+from dataclasses import replace
+import hashlib
 import math
 import os
 import queue
@@ -17,7 +19,7 @@ from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QKeySequence, QPainter, QPainterPath, QPen,
                            QPixmap, QPolygonF)
 from PySide6.QtWidgets import (QProgressBar, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-                               QFormLayout, QFrame, QGraphicsItem, QGraphicsPathItem, QGraphicsPixmapItem, QGraphicsRectItem,
+                               QFormLayout, QFrame, QGraphicsItem, QLayout, QGraphicsPathItem, QGraphicsPixmapItem, QGraphicsRectItem,
                                QGraphicsScene, QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
@@ -47,7 +49,8 @@ MISSION = QColor("#00fcff")
 POI_TEXT = QColor("#DDD623")
 
 # layer key -> (label, shortcut letter, default on)
-LAYERS = [("deeds", "Deeds", "D", True), ("highways", "Highways", "H", True), ("bridges", "Bridges", "B", True),
+LAYERS = [("deeds", "Deeds", "D", True), ("my_deeds", "My deeds", "M", True),
+          ("highways", "Highways", "H", True), ("bridges", "Bridges", "B", True),
           ("tunnels", "Tunnels", "T", True), ("resources", "Resources", "R", False), ("specials", "Special places", "S", False),
           ("grid", "Grid", "G", False), ("pins", "My pins", "P", True), ("ore", "Ore (from my log)", "O", True),
           ("nodes", "Imported nodes", "N", True), ("disbanded", "Disbanded deeds", "L", True)]
@@ -147,6 +150,11 @@ class IconItem(QGraphicsItem):
                 path.lineTo(s * xx, -s * (1.0 if i % 2 == 0 else 0.75))
             path.lineTo(s * 0.8, -s * 0.5); path.lineTo(s * 0.45, -s * 0.5); path.lineTo(s * 0.6, s); path.closeSubpath()
             p.drawPath(path)
+        elif sh == "my_deed":
+            p.setPen(black); p.setBrush(QColor("#50e1c9"))
+            p.drawPolygon(QPolygonF([QPointF(-s, 0), QPointF(0, -s), QPointF(s, 0),
+                                     QPointF(s * .72, 0), QPointF(s * .72, s),
+                                     QPointF(-s * .72, s), QPointF(-s * .72, 0)]))
         elif sh == "mission":
             p.setPen(black); p.setBrush(MISSION)
             p.drawPolygon(QPolygonF([QPointF(0, -s), QPointF(s, 0), QPointF(0, s), QPointF(-s, 0)]))
@@ -280,7 +288,7 @@ class MapView(QGraphicsView):
 LEGEND = [("Settlement", "deed"), ("Public Marketplace", "market"), ("Starter deed", "starter"), ("Highway", "highway"),
           ("Bridge", "bridge"), ("Tunnel", "tunnel"), ("Canal", "canal"), ("Clay", "clay"), ("Tar", "tar"),
           ("Guard Tower", "tower"), ("Mission Structure", "mission"), ("Jackal Lodestone", "lodestone"),
-          ("My pin", "pin"), ("Ore: surface prospect (7x7 area)", "area"), ("Ore: cave prospect (tile)", "tile"),
+          ("My deed", "my_deed"), ("My pin", "pin"), ("Ore: surface prospect (7x7 area)", "area"), ("Ore: cave prospect (tile)", "tile"),
           ("Ore: analyse candidates", "ring"), ("Disbanded deed", "disbanded"), ("I'm here", "here"), ("Selected location", "target")]
 
 
@@ -380,6 +388,55 @@ class PinDialog(QDialog):
         return Pin(xy[0], xy[1], self.cat.currentText(), self.label.text().strip(), self._col, self.note.text().strip())
 
 
+def deed_name_key(name: str) -> str:
+    return " ".join((name or "").split()).casefold()
+
+
+class DeedMarkerDialog(QDialog):
+    """Add or edit one of the character's own deed markers.  'taken' = name keys already used on this server (another
+    marker of the same character), 'hint' = where the community map shows a deed of the same name, if elsewhere."""
+
+    def __init__(self, marker: Pin, size: int, parent=None, taken=(), hint: str = ""):
+        super().__init__(parent)
+        self.setWindowTitle("Deed marker · " + (marker.server or "Cadence"))
+        form = QFormLayout(self)
+        form.setSizeConstraint(QLayout.SetFixedSize)            # fits its contents; no odd stretching from a corner drag
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setContentsMargins(14, 12, 14, 12)
+        self.taken = {deed_name_key(n) for n in taken}
+        self.name = QLineEdit(marker.label)
+        self.name.setMinimumWidth(260)
+        form.addRow("Deed name", self.name)
+        self.hint = QLabel(hint); self.hint.setObjectName("deedhint"); self.hint.setWordWrap(True)
+        self.hint.setVisible(bool(hint))
+        form.addRow("", self.hint)
+        self.x_tile, self.y_tile = QSpinBox(), QSpinBox()
+        for axis, field, value in (("Token X", self.x_tile, marker.x), ("Token Y", self.y_tile, marker.y)):
+            field.setRange(0, size - 1)
+            field.setValue(value)
+            form.addRow(axis, field)
+        self.note = QLineEdit(marker.note)
+        form.addRow("Note", self.note)
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        self.save_btn = buttons.button(QDialogButtonBox.Save)
+        self.warn = QLabel(""); self.warn.setObjectName("deedwarn"); self.warn.setWordWrap(True); self.warn.setVisible(False)
+        form.addRow("", self.warn)
+        self.name.textChanged.connect(self._check)
+        buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+        self._check(self.name.text())
+
+    def name_ok(self, name: str) -> bool:
+        key = deed_name_key(name)
+        return bool(key) and key not in self.taken
+
+    def _check(self, name: str):
+        dup = bool(deed_name_key(name)) and deed_name_key(name) in self.taken
+        self.warn.setText("You already have a deed marker with this name on this server." if dup else "")
+        self.warn.setVisible(dup)
+        self.save_btn.setEnabled(self.name_ok(name))
+
+
 class _Bridge(QObject):
     done = Signal(object)
 
@@ -431,6 +488,7 @@ class MapTab(QWidget):
         self._bridge = _Bridge(); self._bridge.done.connect(self._on_bg_done)
 
         self.pins = PinStore(self.cache.path("pins"))
+        self.personal_deeds = None
         self.log_ore = LogOreProvider(self.cache.path("ore"), here=lambda: self.here, server=lambda: self.spec.name)
         self.log_ore.mined_enabled = lambda: bool(getattr(getattr(ctl, "settings", None), "map_mined_ore", True))
         self.imported = FileNodeProvider(self.cache.path("nodes"))      # backed by the node contract (worldmap.nodedb)
@@ -459,6 +517,9 @@ class MapTab(QWidget):
         self.setStyleSheet(SIDEBAR_QSS)
 
         self._build_overlays()
+        self._load_personal_deeds()
+        if hasattr(ctl, "log_source_listeners"):
+            ctl.log_source_listeners.append(self._load_personal_deeds)
         self._restore_view_state()
         self.reload_data()
         if load_base:
@@ -577,6 +638,9 @@ class MapTab(QWidget):
         self.b_pin = QPushButton("Add pin (A)"); self.b_pin.clicked.connect(lambda: self.add_pin_dialog(*(self.selected or self._center_tile())))
         self.b_pins = QPushButton("Pins..."); self.b_pins.clicked.connect(self._pins_menu)
         r1.addWidget(self.b_pin); r1.addWidget(self.b_pins); tol.addLayout(r1)
+        self.b_mark_deed = QPushButton("Mark deed…")
+        self.b_mark_deed.clicked.connect(lambda: self.deed_marker_dialog(*(self.selected or self._center_tile())))
+        tol.addWidget(self.b_mark_deed)
         r2 = QHBoxLayout(); r2.setSpacing(4)
         self.b_nodes = QPushButton("Nodes..."); self.b_nodes.setToolTip("Import / export map nodes (JSON / CSV)"); self.b_nodes.clicked.connect(self._nodes_menu)
         self.b_image = QPushButton("Map image..."); self.b_image.clicked.connect(self._load_image_dialog)
@@ -854,6 +918,7 @@ class MapTab(QWidget):
         self._redraw_community()
         self._redraw_disbanded()
         self._redraw_pins()
+        self._redraw_personal_deeds()
         self._redraw_nodes(force=True)
         self._draw_grid()
         self._fill_find()
@@ -1056,6 +1121,8 @@ class MapTab(QWidget):
         self.find_box.blockSignals(True)
         self.find_box.clear(); self.find_box.addItem("")
         if self.rb_find_deed.isChecked():
+            for marker in self._my_deeds_on_map():
+                self.find_box.addItem(marker.label + " (my deed)", ("my_deeds", marker.x, marker.y))
             for i, d in enumerate(x for x in self.data.deeds if not x.hidden):
                 self.find_box.addItem(d.name, ("deed", d.x, d.y))
         else:
@@ -1068,6 +1135,8 @@ class MapTab(QWidget):
         if not d:
             return
         kind, x, y = d
+        if kind == "my_deeds":
+            self.layer_checks[kind].setChecked(True)
         if kind == "special" and not self.layer_checks["specials"].isChecked():
             self.layer_checks["specials"].setChecked(True)
         self.select_location(x, y)
@@ -1190,6 +1259,12 @@ class MapTab(QWidget):
         self.select_location(tx, ty)
         menu = QMenu(self)
         ref = self._item_ref_at(x, y)
+        if ref and ref[0] == "my_deeds" and self.personal_deeds:
+            marker = self.personal_deeds.get(ref[1])
+            if marker:
+                menu.addAction("Edit deed marker…", lambda: self.deed_marker_dialog(marker.x, marker.y, marker))
+                menu.addAction("Remove my deed marker", lambda: self._change_personal_deed("remove", marker.id))
+                menu.addSeparator()
         if ref and ref[0] == "pin":
             p = self.pins.get(ref[1])
             if p:
@@ -1201,6 +1276,8 @@ class MapTab(QWidget):
                                                                self._redraw_nodes(force=True)))
             menu.addSeparator()
         menu.addAction("Add pin here... (A)", lambda: self.add_pin_dialog(tx, ty))
+        mark = menu.addAction("Mark deed here…", lambda: self.deed_marker_dialog(tx, ty))
+        mark.setEnabled(self.b_mark_deed.isEnabled())
         menu.addAction("I'm here (I)", lambda: self.set_here(tx, ty))
         menu.addAction("Stamp this tile (X) - next prospect / analyse goes here", lambda: self.stamp_arm((tx, ty)))
         menu.addAction("Range pole is on this tile", lambda: self.set_pole(tx, ty))
@@ -1236,6 +1313,89 @@ class MapTab(QWidget):
             super().keyPressEvent(e)
 
     # ------------------------------------------------------------------ pins
+    def _load_personal_deeds(self):
+        settings = getattr(self.ctl, "settings", None)
+        character = (getattr(settings, "character", "") or "").strip()
+        self.personal_deeds = None
+        if character:
+            key = hashlib.sha256(character.casefold().encode("utf-8")).hexdigest()
+            self.personal_deeds = PinStore(os.path.join(self.cache.dir, "personal-deeds", key + ".json"))
+        self.b_mark_deed.setEnabled(bool(character))
+        self.b_mark_deed.setToolTip(("Save a deed marker for " + character) if character else "Choose a character in Settings to mark deeds.")
+        self._redraw_personal_deeds()
+        self._fill_find()
+
+    def _my_deeds_on_map(self):
+        return [p for p in self.personal_deeds.pins if p.on(self.spec.name)] if self.personal_deeds else []
+
+    def yaga_hint(self, marker) -> str:
+        """'Yaga shows it at x, y' when the community map has a deed of this name on another tile, else ''."""
+        key = deed_name_key(marker.label)
+        for d in getattr(self.data, "deeds", None) or []:
+            if deed_name_key(d.name) == key and (int(d.x), int(d.y)) != (marker.x, marker.y):
+                return "Yaga shows it at %s" % format_xy(d.x, d.y)
+        return ""
+
+    def _taken_names(self, marker=None):
+        """Names of this character's other markers on the marker's server (the current map's server for a new one)."""
+        if not self.personal_deeds:
+            return []
+        server = (marker.server if marker is not None and marker.server else self.spec.name)
+        return [p.label for p in self.personal_deeds.pins if p.on(server) and (marker is None or p.id != marker.id)]
+
+    def _redraw_personal_deeds(self):
+        self._clear("my_deeds")
+        for marker in self._my_deeds_on_map():
+            tip = "%s (my deed)\n%s" % (marker.label, format_xy(marker.x, marker.y))
+            if marker.note:
+                tip += "\n" + marker.note
+            hint = self.yaga_hint(marker)
+            if hint:
+                tip += "\n" + hint
+            icon = IconItem("my_deed", size=16, tooltip=tip)
+            label = LabelItem(marker.label, QColor("#fff"), QColor(0, 0, 0, 150), 8.5, "above", gap=8)
+            label.setToolTip(tip)
+            for item, zoom, z in ((icon, 0, 42), (label, .3, 43)):
+                item.setData(0, ("my_deeds", marker.id))
+                self._add("my_deeds", _at(item, marker.x + .5, marker.y + .5), zoom, z=z)
+
+    def deed_marker_dialog(self, x, y, marker=None):
+        if not self.personal_deeds:
+            return
+        original = marker or Pin(x, y, category="Deed", server=self.spec.name)
+        dlg = DeedMarkerDialog(original, self.spec.size, self, taken=self._taken_names(marker),
+                               hint=self.yaga_hint(original) if marker else "")
+        if (self.ask(dlg) if self.ask else dlg.exec()) == QDialog.Accepted and dlg.name_ok(dlg.name.text()):
+            updated = replace(original, x=dlg.x_tile.value(), y=dlg.y_tile.value(),
+                              label=dlg.name.text().strip(), note=dlg.note.text().strip())
+            self._change_personal_deed("update" if marker else "add", updated)
+
+    def _change_personal_deed(self, action, value):
+        store = self.personal_deeds
+        if not store or store.newer_schema:
+            self.tool_status.setText("This deed marker file needs a newer version of Wurm Companion.")
+            return
+        if action != "remove" and deed_name_key(value.label) in {deed_name_key(n) for n in self._taken_names(value)}:
+            self.tool_status.setText("You already have a deed marker called %s on this server." % value.label)
+            return
+        try:
+            if action == "remove":
+                store.remove(value)
+            elif action == "update":
+                store.update(value)
+            else:
+                store.add(value)
+        except OSError as exc:
+            store.load()
+            self.tool_status.setText("Could not save the deed marker: %s" % exc)
+        else:
+            if action != "remove":
+                self.layer_checks["my_deeds"].setChecked(True)
+                self.select_location(value.x, value.y)
+            self.tool_status.setText("Deed marker removed." if action == "remove" else "Deed marker saved.")
+        self._redraw_personal_deeds()
+        self._fill_find()
+
     def add_pin(self, pin: Pin) -> Pin:
         pin.server = pin.server or self.spec.name
         self.pins.add(pin); self._redraw_pins(); return pin

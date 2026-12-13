@@ -95,6 +95,7 @@ anything odd as a GitHub issue.
 - **Info**: the Wurm clock and season, players online, the harvest calendar, your bank / marks / rift balances, and a deed
   upkeep calculator.
 - **Map**: the world map with deeds, an optional disbanded-deeds layer, your pins, ore nodes from your log, and "I'm here".
+  **My deeds** (2.4.0): mark your own deed tokens on top of the community map with **Mark deed…** (or right-click > Mark deed here…). Markers are kept per character and server, show above the map's own deeds, can be found by name in Find, and can be edited or removed with a right-click. Each name can be used once per character and server. They stay put when the map data is refreshed; if the community map shows a deed of the same name on another tile, the marker's tooltip and edit dialog say "Yaga shows it at x, y".
 - **Deed**: your deed plan export (`deed.<Deed_Name>.YYYYMMDD.HHMM.MAP`) drawn top-down, with a summary and a comparison of
   two exports. A closed deed line prefills the upkeep calculator.
 - **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files. Prayer and meditation cooldowns use durations reported in the log when available; the sermon timer is the Wurmpedia's 3-hour cooldown for the preacher.
