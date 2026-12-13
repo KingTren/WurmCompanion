@@ -1,6 +1,7 @@
 """ToolsHub: wires the tools to the Controller's log events (every event the tailer reads)."""
 from __future__ import annotations
 
+import hashlib
 import os
 import threading
 import time
@@ -17,13 +18,15 @@ from .timers import TimerManager
 
 class ToolsHub:
     def __init__(self, base: str = "", clock: Callable[[], float] = time.time, persist: bool = True,
-                 sound: Callable[[], None] = None, me: str = ""):
+                 sound: Callable[[], None] = None, me: str = "", skill_source: str = ""):
         d = tools_dir(base) if persist else ""
         p = (lambda n: os.path.join(d, n)) if d else (lambda n: "")
         self.clock = clock
         self.sound = sound or (lambda: None)
         self.listeners: List[Callable[[str, str], None]] = []      # GUI popups (title, text) - called on the caller's thread
-        self.skills = SkillTracker(p("skills.json"), clock)
+        self._data_dir = d
+        self.skill_source = skill_source
+        self.skills = self._skill_tracker(skill_source)
         self.timers = TimerManager(p("timers.json"), clock, notify=self._timer_fired)
         self.alerts = AlertRules(p("alerts.json"), clock, notify=self._alert_fired)
         self.alerts.me = me
@@ -31,9 +34,27 @@ class ToolsHub:
         self.market = MarketLog(p("market.json"), clock)
         self._lock = threading.Lock()
 
-    def set_character(self, name: str):
+    def _skill_tracker(self, source):
+        path = ""
+        if self._data_dir and source:
+            key = hashlib.sha256(os.fsencode(os.path.normcase(os.path.abspath(source)))).hexdigest()
+            path = os.path.join(self._data_dir, "skills-" + key + ".json")
+            legacy = os.path.join(self._data_dir, "skills.json")
+            if not os.path.exists(path) and os.path.exists(legacy):
+                try:                                       # first start after 2.4.0: keep the history from the shared file
+                    import shutil
+                    shutil.copy2(legacy, path)
+                except OSError:
+                    pass
+        return SkillTracker(path, self.clock)
+
+    def set_character(self, name: str, source: str = ""):
         """Another character's logs are now followed: the PM alert ignores that character's own lines and the session starts over."""
         with self._lock:
+            if source != self.skill_source:
+                self.skills.save(force=True)
+                self.skills = self._skill_tracker(source)
+                self.skill_source = source
             self.alerts.me = name
             self.session.reset()
 
@@ -64,6 +85,8 @@ class ToolsHub:
 
     def backfill(self, log_dir: str) -> int:
         with self._lock:
+            if self.skill_source != log_dir:
+                return 0
             try:
                 return self.skills.backfill(log_dir)
             except Exception:

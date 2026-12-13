@@ -36,7 +36,7 @@ class CompanionController:
         self._deed_tried = False
         from wurmcompanion.core import alarm as _alarm
         _alarm.set_muted(bool(settings.mute_sounds))
-        self.tools = ToolsHub(persist=save, sound=self._tools_sound, me=settings.character)
+        self.tools = ToolsHub(persist=save, sound=self._tools_sound, me=settings.character, skill_source=self.log_dir)
         self.listeners.append(self.tools.feed)
         from wurmcompanion.core.journal import JournalHub
         from wurmcompanion.core.tools.store import tools_dir
@@ -164,7 +164,10 @@ class CompanionController:
             return chk
         old = self.tailer
         try:
-            new = LogTailer(chk.log_dir, self._on_event, watch_pm=True, channels=self.journal.CHANNELS)
+            def on_new_event(event):
+                if self.tailer is new:
+                    self._on_event(event)
+            new = LogTailer(chk.log_dir, on_new_event, watch_pm=True, channels=self.journal.CHANNELS)
             new.start()
         except Exception as e:
             chk.ok, chk.error = False, "Could not start reading %s: %s" % (chk.log_dir, e)
@@ -172,16 +175,15 @@ class CompanionController:
         s = self.settings
         s.wurm_dir, s.character = chk.wurm_dir, chk.character
         self.log_dir_override = ""
-        self.tailer = new
         if old:
             old.stop()
+        self.tools.set_character(chk.character, chk.log_dir)
+        self.tailer = new
         self.event_count = 0
         self.last_event_time = 0.0
         self.backfill_journal(background=True)
-        try:
-            self.tools.set_character(chk.character)
-        except Exception:
-            pass
+        if self.settings.tools_backfill:
+            self.backfill_skills(background=True)
         if save:
             self.save()
         self.notices.append("Now reading the logs of %s (%s)" % (chk.character, chk.log_dir))
@@ -196,6 +198,7 @@ class CompanionController:
         s = self.settings
         s.wurm_dir, s.character = "", ""
         self.log_dir_override = ""
+        self.tools.set_character("")
         if save:
             self.save()
         self.notices.append("Log folder removed - choose one in 'Log source'")

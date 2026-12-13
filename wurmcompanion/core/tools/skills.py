@@ -4,11 +4,14 @@ gains per hour, time to the next whole level, and a chart series.  History can b
 from __future__ import annotations
 
 import collections
+from datetime import date, datetime, timedelta
+from functools import lru_cache
 import glob
 import math
 import os
 import re
 import time
+from pathlib import Path
 from typing import Callable, Deque, Dict, List, Optional, Tuple
 
 from ..events import SKILL_RE, Event, Kind
@@ -17,6 +20,40 @@ from .store import JsonFile
 MAX_POINTS = 4000                  # per skill on disk / in memory
 _START_RE = re.compile(r"^Logging started (\d{4})-(\d\d)-(\d\d)")
 _LINE_RE = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\s?(.*?)\s*$")
+_DUMP_FILE = re.compile(r"skills\.(\d{8})\.(\d{4})\.txt", re.I)
+_DUMP_ROW = re.compile(r"\s+([^:]+):\s*(-?\d+(?:[.,]\d+)?)(?:\s+-?\d+(?:[.,]\d+)?){0,2}\s*")
+
+
+@lru_cache(maxsize=4)
+def _read_dump(path, modified_ns, size):
+    with path.open(encoding="utf-8-sig", errors="replace") as stream:
+        if not stream.readline().startswith("Skills dumped at"):
+            return {}
+        levels = {}
+        for line in stream:
+            row = _DUMP_ROW.fullmatch(line)
+            if row:
+                levels[row[1].strip()] = row[2].replace(",", ".")
+        return levels
+
+
+def latest_skill_dump(log_dir):
+    if log_dir:
+        folder = Path(log_dir).parent / "dumps"
+        for path in sorted(folder.glob("skills.*.txt"), reverse=True):
+            match = _DUMP_FILE.fullmatch(path.name)
+            if not match:
+                continue
+            try:
+                minute = datetime.strptime("".join(match.groups()), "%Y%m%d%H%M").timestamp()
+                stat = path.stat()
+                stamp = stat.st_mtime if minute <= stat.st_mtime < minute + 60 else minute
+                levels = _read_dump(path, stat.st_mtime_ns, stat.st_size)
+                if levels:
+                    return stamp, levels
+            except (OSError, ValueError, OverflowError):
+                continue
+    return 0, {}
 
 
 class Skill:
@@ -82,7 +119,7 @@ class SkillTracker:
         return self.file.maybe_save(self.to_dict, force)
 
     def feed(self, ev: Event) -> bool:
-        if ev.kind != Kind.SKILL_GAIN:
+        if ev.kind not in (Kind.SKILL_GAIN, Kind.SKILL_LOSS):
             return False
         name, delta, value = ev.data["skill"].strip(), float(ev.data["delta"]), float(ev.data["value"])
         s = self.skills.setdefault(name, Skill(name))
@@ -108,9 +145,10 @@ class SkillTracker:
 
     def backfill(self, log_dir: str) -> int:
         """Read every _Skills.*.txt in the log folder and merge it into the history.  Returns how many new points were added."""
-        found: Dict[str, set] = {}
+        found = {}
         for path in sorted(glob.glob(os.path.join(log_dir, "_Skills.*.txt"))):
             day = None
+            previous = None
             try:
                 with open(path, encoding="utf-8", errors="replace") as f:
                     lines = f.read().splitlines()
@@ -119,25 +157,33 @@ class SkillTracker:
             for ln in lines:
                 m = _START_RE.match(ln)
                 if m:
-                    day = tuple(int(v) for v in m.groups()); continue
+                    day = date(*(int(v) for v in m.groups()))
+                    previous = None
+                    continue
                 m = _LINE_RE.match(ln)
                 if not m or day is None:
                     continue
                 sm = SKILL_RE.match(m.group(4))
                 if not sm:
                     continue
-                ts = time.mktime((day[0], day[1], day[2], int(m.group(1)), int(m.group(2)), int(m.group(3)), 0, 0, -1))
-                found.setdefault(sm.group("skill").strip(), set()).add((float(ts), float(sm.group("value"))))
+                hour, minute, second = map(int, m.groups()[:3])
+                seconds = hour * 3600 + minute * 60 + second
+                if previous is not None and seconds < previous - 3600:
+                    day += timedelta(days=1)
+                previous = seconds
+                ts = time.mktime((day.year, day.month, day.day, hour, minute, second, 0, 0, -1))
+                found.setdefault(sm.group("skill").strip(), {})[(ts, float(sm.group("value")))] = None
         n = 0
         for name, pts in found.items():
             s = self.skills.setdefault(name, Skill(name))
             have = set(s.points)
-            new = pts - have
-            if new:
-                n += len(new)
-                merged = sorted(have | pts)[-MAX_POINTS:]
+            merged = sorted([point for point in s.points if point not in pts] + list(pts),
+                            key=lambda point: point[0])[-MAX_POINTS:]
+            if merged != list(s.points):
+                n += len(set(merged) - have)
                 s.points.clear(); s.points.extend(merged)
-        if n:
+                self.file.dirty = True
+        if self.file.dirty:
             self.file.dirty = True
             self.save(force=True)
             self.stamp = self.clock()

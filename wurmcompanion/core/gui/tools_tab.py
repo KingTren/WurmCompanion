@@ -207,7 +207,7 @@ def _note(text: str) -> QLabel:
 class SkillsPage(QWidget):
     """Skill list (searchable, sortable, grouped), summary of recent gains, top skills and a gain history chart."""
 
-    COLS = ["Skill", "Group", "Level", "To next level", "Last session", "Today", "7 days", "30 days", "Last gain"]
+    COLS = ["Skill", "Group", "Level", "To next level", "Last session", "Today", "7 days", "30 days", "Last logged change"]
     RANGES = [("Last 7 days", 7 * 86400), ("Last 30 days", 30 * 86400), ("Last 90 days", 90 * 86400), ("All", 1e12)]
 
     def __init__(self, ctl, parent=None):
@@ -221,11 +221,17 @@ class SkillsPage(QWidget):
         self.search.textChanged.connect(lambda _t: self._apply_filter())
         self.group = QComboBox(); self.group.addItem("All groups", "")
         self.group.currentIndexChanged.connect(lambda _i: self._apply_filter())
-        self.b_import = QPushButton("Import old _Skills logs")
-        self.b_import.setToolTip("Read every _Skills log file again and add any skill gains missing from the history.")
+        self.b_import = QPushButton("Refresh skill sheet")
+        self.b_import.setToolTip("Read the latest skill dump and import changes from this character's skill logs.")
         self.b_import.clicked.connect(self._import)
         top.addWidget(self.search, 1); top.addWidget(self.group); top.addWidget(self.b_import)
         v.addLayout(top)
+
+        self.sheet_status = QLabel()
+        v.addWidget(self.sheet_status)
+        self._dump = (0, {})
+        self._dump_check = 0.0
+        self._source = None
 
         cards = QHBoxLayout(); cards.setSpacing(8)
         self.cards = {}
@@ -247,7 +253,7 @@ class SkillsPage(QWidget):
         hh = self.table.horizontalHeader()
         hh.setSectionResizeMode(QHeaderView.Interactive)
         hh.setStretchLastSection(True)
-        for c, w in enumerate((170, 150, 80, 130, 100, 90, 90, 90)):
+        for c, w in enumerate((170, 150, 105, 130, 100, 90, 90, 90)):
             self.table.setColumnWidth(c, w)
         self.table.setSortingEnabled(True)
         self.table.sortItems(8, Qt.DescendingOrder)
@@ -333,8 +339,7 @@ class SkillsPage(QWidget):
 
     # ------------------------------------------------------------------ data
     def _import(self):
-        n = self.ctl.backfill_skills(background=False)
-        QMessageBox.information(self, "Skills", "Imported %d new skill points from your _Skills logs." % max(0, n or 0))
+        self.ctl.backfill_skills(background=False)
         self.refresh(force=True)
 
     def _build_rows(self, now: float) -> List[dict]:
@@ -348,14 +353,23 @@ class SkillsPage(QWidget):
         lt = time.localtime(now)
         midnight = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
         rows = []
-        for name, pts in data:
-            if not pts:
+        dump_time, sheet = self._dump
+        history = {name.casefold(): (name, pts) for name, pts in data}
+        entries = {name.casefold(): (name, level) for name, level in sheet.items()}
+        for key in dict.fromkeys([*history, *entries]):
+            name, pts = history.get(key, ("", []))
+            sheet_name, level_text = entries.get(key, (name, None))
+            if not pts and level_text is None:
                 continue
-            val = pts[-1][1]
-            rows.append({"skill": name, "group": skill_group(name), "value": val, "progress": val - math.floor(val),
+            last = pts[-1][0] if pts else 0
+            from_dump = level_text is not None and (not pts or last <= dump_time)
+            val = float(level_text) if from_dump else pts[-1][1]
+            display = level_text if from_dump else format(val, ".4f")
+            rows.append({"skill": sheet_name, "group": skill_group(sheet_name), "value": val, "display": display,
+                         "source": "Skill dump" if from_dump else "Skill log", "progress": val - math.floor(val),
                          "session": gain_since(pts, sess - 1), "today": gain_since(pts, midnight),
                          "week": gain_since(pts, now - 7 * 86400), "month": gain_since(pts, now - 30 * 86400),
-                         "last": pts[-1][0], "points": pts})
+                         "last": last, "points": pts})
         self._sess_start = sess
         return rows
 
@@ -364,8 +378,19 @@ class SkillsPage(QWidget):
         return "+%.3f" % x if x > 0.0005 else "–"
 
     def refresh(self, force=False):
+        from ..tools.skills import latest_skill_dump
         sk = self.hub.skills
         now = time.time()
+        source = self.ctl.log_dir
+        if force or source != self._source or time.monotonic() >= self._dump_check:
+            dump = latest_skill_dump(source)
+            force = force or dump != self._dump or source != self._source
+            self._dump, self._source = dump, source
+            self._dump_check = time.monotonic() + 3
+            self.sheet_status.setText(
+                "Skill dump from %s · %d entries · newer log changes update levels" %
+                (time.strftime("%Y-%m-%d %H:%M", time.localtime(dump[0])), len(dump[1]))
+                if dump[1] else "Showing logged levels. For the full sheet, open Wurm’s console (F1) and enter dump skills.")
         minute = int(now // 60)
         if not force and sk.stamp == self._stamp and minute == getattr(self, "_minute", -1):
             return
@@ -378,8 +403,8 @@ class SkillsPage(QWidget):
 
     def _fill_table(self):
         rows = self._rows
-        sig = tuple((r["skill"], round(r["value"], 4), round(r["session"], 4), round(r["today"], 4), round(r["week"], 4),
-                     round(r["month"], 4)) for r in rows)
+        sig = tuple(tuple(r[key] for key in ("skill", "display", "source", "session", "today", "week", "month", "last"))
+                    for r in rows)
         groups = sorted({r["group"] for r in rows})
         if [self.group.itemData(i) for i in range(1, self.group.count())] != groups:
             cur = self.group.currentData()
@@ -402,16 +427,18 @@ class SkillsPage(QWidget):
             it = QTableWidgetItem(r["skill"]); it.setData(Qt.UserRole, r["skill"])
             t.setItem(i, 0, it)
             t.setItem(i, 1, QTableWidgetItem(r["group"]))
-            t.setItem(i, 2, _NumItem(r["value"], "%.2f" % r["value"]))
-            pct = int(round(r["progress"] * 100))
-            nxt = _NumItem(r["progress"], "%d%%  to %d" % (pct, math.floor(r["value"]) + 1))
+            level = _NumItem(r["value"], r["display"])
+            level.setToolTip(r["source"])
+            t.setItem(i, 2, level)
+            pct = math.floor(r["progress"] * 100)
+            nxt = _NumItem(r["progress"], "%d%%  to %d" % (pct, math.floor(r["value"]) + 1) if r["value"] < 100 else "Max")
             nxt.setToolTip("%.4f of the way from %d to %d" % (r["progress"], math.floor(r["value"]), math.floor(r["value"]) + 1))
             t.setItem(i, 3, nxt)
             for c, k in ((4, "session"), (5, "today"), (6, "week"), (7, "month")):
                 it = _NumItem(r[k], self._g(r[k]))
                 it.setForeground(QColor(theme.GOOD if r[k] > 0.0005 else theme.MUTED))
                 t.setItem(i, c, it)
-            t.setItem(i, 8, _NumItem(r["last"], time.strftime("%Y-%m-%d %H:%M", time.localtime(r["last"]))))
+            t.setItem(i, 8, _NumItem(r["last"], time.strftime("%Y-%m-%d %H:%M", time.localtime(r["last"])) if r["last"] else "–"))
         t.setSortingEnabled(True)
         self._apply_filter()
         if sel:
@@ -478,7 +505,7 @@ class SkillsPage(QWidget):
         for i, r in enumerate(rows):
             self.top.setItem(i, 0, _NumItem(i + 1, str(i + 1)))
             self.top.setItem(i, 1, QTableWidgetItem(r["skill"]))
-            self.top.setItem(i, 2, _NumItem(r["value"], "%.2f" % r["value"]))
+            self.top.setItem(i, 2, _NumItem(r["value"], r["display"]))
 
     def _draw_chart(self):
         name = self._selected
@@ -494,10 +521,11 @@ class SkillsPage(QWidget):
         self.chart.title = ""
         self.chart.set_series([(name or "level", theme.ACCENT, pts, "line")])
         if row:
-            self.detail.setText("Level %.4f  ·  %.0f%% of the way to %d  ·  gained %s in this range  ·  last gain %s" % (
-                row["value"], row["progress"] * 100, math.floor(row["value"]) + 1,
-                ("+%.3f" % (pts[-1][1] - pts[0][1])) if len(pts) > 1 else "+0.000",
-                time.strftime("%Y-%m-%d %H:%M", time.localtime(row["last"]))))
+            from ..tools.skills import gain_since
+            self.detail.setText("Level %s · %s · logged gain in range +%.4f · %s" % (
+                row["display"], row["source"], gain_since(row["points"], since),
+                "Last logged change " + time.strftime("%Y-%m-%d %H:%M", time.localtime(row["last"]))
+                if row["last"] else "No logged changes"))
         else:
             self.detail.setText("No skill gains in your _Skills logs yet.")
 

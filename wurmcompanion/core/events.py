@@ -111,6 +111,7 @@ class Kind(str, Enum):
     RANGE_POLE = "range_pole"          # V (2 lines): "The range pole is 4 tiles North and 2 tiles West of you. Also you appear to be 43 dirt higher ..."
     # skills / chat
     SKILL_GAIN = "skill_gain"
+    SKILL_LOSS = "skill_loss"
     PM = "pm"                          # a line in a PM__<name> file (private chat)
     CHAT = "chat"                      # a line in another chat-channel file (_Local, CA_HELP, _Support, ...)
     WURM_TIME = "wurm_time"            # /time or login: "It is 10:55:40 on day of Tears in week 3 of the starfall of Silence in the year of 1148."
@@ -465,7 +466,7 @@ def parse_need(text: str):
     return None
 
 
-SKILL_RE = re.compile(r"^(?P<skill>[A-Za-z' ]+?) increased by (?P<delta>\d+(?:\.\d+)?) to (?P<value>\d+(?:\.\d+)?)$")
+SKILL_RE = re.compile(r"^(?P<skill>[\w' -]+?) (?P<change>increased|decreased) by (?P<delta>\d+(?:\.\d+)?) to (?P<value>-?\d+(?:\.\d+)?)$")
 
 
 CHAT_RE = re.compile(r"^<([^>]+)>\s?(.*)$")
@@ -488,8 +489,9 @@ def parse_line(raw: str, source: str = "event") -> Optional[Event]:
     if source == "skills":
         sm = SKILL_RE.match(text)
         if sm:
-            return Event(Kind.SKILL_GAIN, text, source, hms,
-                         {"skill": sm.group("skill"), "delta": float(sm.group("delta")),
+            gain = sm.group("change") == "increased"
+            return Event(Kind.SKILL_GAIN if gain else Kind.SKILL_LOSS, text, source, hms,
+                         {"skill": sm.group("skill"), "delta": float(sm.group("delta")) * (1 if gain else -1),
                           "value": float(sm.group("value"))})
         return Event(Kind.UNKNOWN, text, source, hms)
     if source == "pm":
