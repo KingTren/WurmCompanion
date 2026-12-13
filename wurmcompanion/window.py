@@ -57,13 +57,31 @@ class SettingsDialog(QDialog):
             form.addRow(w)
         form.addRow("Look", self.theme)
         v.addLayout(form)
+        self.c_upd = QCheckBox("Check for updates on launch (asks before installing anything)"); self.c_upd.setChecked(s.update_check_on_launch)
+        urow = QHBoxLayout()
+        self.b_check = QPushButton("Check now"); self.upd_status = QLabel(""); self.upd_status.setObjectName("muted")
+        self.upd_status.setWordWrap(True)
+        urow.addWidget(self.c_upd); urow.addWidget(self.b_check); urow.addWidget(self.upd_status, 1)
+        v.addLayout(urow)
+        self.updates = getattr(parent, "updates", None)
+        if self.updates is None:
+            from wurmcompanion.core.gui.update_dialog import UpdateController
+            self.updates = UpdateController(ctl, parent)
+        self.updates.status.connect(self.upd_status.setText)
+        self.b_check.clicked.connect(self._check_now)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
         v.addWidget(bb)
         self.setMinimumWidth(900)
 
+    def _check_now(self):
+        self.upd_status.setText("Checking...")
+        if not self.updates.check_now():
+            self.upd_status.setText("A check is already running.")
+
     def accept(self):
         s = self.ctl.settings
+        s.update_check_on_launch = self.c_upd.isChecked()
         s.mute_sounds, s.tools_sound = self.c_mute.isChecked(), self.c_sound.isChecked()
         s.tools_backfill, s.map_mined_ore = self.c_back.isChecked(), self.c_ore.isChecked()
         s.ui_theme = self.theme.currentText()
@@ -193,6 +211,8 @@ class CompanionWindow(QMainWindow):
             self.holders[name] = h
             self.tabs.addTab(h, name)
         self.info_tab = self.map_tab = self.deed_tab = self.tools_tab = self.journal_tab = None
+        from wurmcompanion.core.gui.update_dialog import UpdateController
+        self.updates = UpdateController(ctl, self)
         self.tabs.currentChanged.connect(self._tab_changed)
         root.addWidget(self.tabs_wrap, 1)
         self._look_applied = ""

@@ -34,7 +34,7 @@ anything odd as a GitHub issue.
   `~/Library/Application Support/WurmCompanion/` on a Mac.
 - **It never touches the game.** It never sends a key press, mouse move or click to Wurm, never reads the screen, and never
   reads the game's memory. It installs nothing: the exe is a single file, and you can delete it to remove the program.
-- **Network access is limited to public Wurm information.** It contacts only these public addresses, and sends nothing
+- **Network access is limited to public Wurm information and this project's GitHub releases.** It contacts only these public addresses, and sends nothing
   about you except the usual request details (such as the program name in the User-Agent):
   - Official server stats, for the Info tab: `https://cadence.game.wurmonline.com/battles/stats.xml`,
     `https://jenn001.game.wurmonline.com/battles/stats.xml` and `https://harmony.game.wurmonline.com/battles/stats.xml`
@@ -43,9 +43,28 @@ anything odd as a GitHub issue.
   - The shared copy of those server messages, checked first for Area events:
     `https://raw.githubusercontent.com/KingTren/wurm-server-feeds/main/data/` (set `area_archive_base` to `""` in
     settings to skip it).
+  - The update check (see "Update check" below): `https://api.github.com/repos/KingTren/WurmCompanion/releases/latest` once a
+    day, and, only after you click "Update now" on Windows, the release's `WurmCompanion.exe` and `WurmCompanion.exe.sha256`
+    from `https://github.com/KingTren/WurmCompanion/releases/download/` (GitHub serves the files from
+    `objects.githubusercontent.com` or `release-assets.githubusercontent.com`).
   - Community map data, only when you press "Refresh map data" on the Map tab: `https://womaps.yaga.info/`,
     `https://cadence.yaga.host/` (fallback), `https://wurmmaps.xyz/<server>/heightmap.png` (fallback), and
     `https://wurmmaps.xyz/APIs/marker-delegate.php` only if you turn on the optional WurmMaps disbanded-deeds layer.
+- **Update check.** Once a day, at start, it asks GitHub whether a newer release exists, with one request to
+  `https://api.github.com/repos/KingTren/WurmCompanion/releases/latest`. That request carries only the usual details (the
+  program name and version in the User-Agent, and your IP address, as any web request does); it runs in the background,
+  and if GitHub cannot be reached or refuses, it simply does nothing. If a newer version exists you get an "Update
+  available" window with the release notes and three choices: **Update now**, **Later** or **Skip this version**. Nothing
+  is downloaded or installed unless you click **Update now**. On Windows, Update now downloads `WurmCompanion.exe` from this
+  repository's GitHub release (`https://github.com/KingTren/WurmCompanion/releases/download/...`, which GitHub serves from
+  `objects.githubusercontent.com` / `release-assets.githubusercontent.com`), checks it against the SHA-256 file published with
+  the same release, and only then replaces the running exe (the old one is kept as `WurmCompanion.exe.old` until the next
+  start) and restarts. If the checksum does not match, nothing is replaced. On a Mac, or when running from source, it only
+  shows the window and opens the release page; it never replaces itself there. The checksum file comes from the same
+  release as the exe, so it protects against a damaged or incomplete download, not against a release that was
+  tampered with on GitHub; you can still check a download's build provenance yourself with `gh attestation verify`
+  (see below). To turn the update check off, untick **Settings > Check for updates on launch** (or set
+  `update_check_on_launch` to `false` in `settings.json`); **Check now** in the same place checks on request.
 - **No data collection.** It collects no data, sends no telemetry, and has no accounts or sign-in.
 - **Built from this source.** From the next release on, the exe is built by GitHub Actions from this public source,
   and each build gets a build-provenance attestation. To check that an exe really came from this repository, install the

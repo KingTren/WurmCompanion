@@ -124,12 +124,12 @@ def _preload_native_libs() -> None:
         pass
 
 
-def _single_instance(app) -> bool:
+def _single_instance(app, profile: str = "") -> bool:
     """True = we are the only interactive instance. A second interactive launch raises the first and exits.
     Screenshot / selftest launches skip this so the build scripts can run them while the app is open."""
     from PySide6.QtCore import QByteArray
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
-    key = "WurmCompanion-v1-single"
+    key = "WurmCompanion-v1-single" + (("-" + profile) if profile else "")      # a separate --settings-file is a separate profile
     sock = QLocalSocket(app)
     sock.connectToServer(key)
     if sock.waitForConnected(200):
@@ -155,6 +155,24 @@ def _single_instance(app) -> bool:
     app._companion_single_server = server
     return True
 
+def _start_update_housekeeping(win) -> None:
+    """Delete the '.old' exe an earlier update left behind (retrying a while: it can still be locked right after the swap),
+    and start the once-a-day update check a few seconds after the window is up (never blocks the start)."""
+    import threading
+    from PySide6.QtCore import QTimer
+    from .core import updater
+    if updater.can_self_update():
+        def _cleanup():
+            import time as _t
+            exe = updater.current_exe()
+            for _ in range(30):
+                if updater.cleanup_old(exe):
+                    return
+                _t.sleep(2)
+        threading.Thread(target=_cleanup, name="UpdateCleanup", daemon=True).start()
+    QTimer.singleShot(4000, win.updates.check_on_launch)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="wurmcompanion")
     ap.add_argument("--tab", default="", choices=["", "info", "map", "deed", "tools", "journal"], help="open this tab at start")
@@ -164,6 +182,7 @@ def main(argv=None) -> int:
     ap.add_argument("--settings-file", default="", help="use a different settings.json")
     ap.add_argument("--wait", type=float, default=4.0, help="seconds to run before the screenshot")
     ap.add_argument("--version", action="store_true")
+    ap.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)      # set by the updater when it restarts the app
     args = ap.parse_args(argv)
     if args.version:
         print("%s %s" % (TITLE, __version__))
@@ -190,7 +209,18 @@ def main(argv=None) -> int:
     _install_crash_log()
     _preload_native_libs()
     if not args.screenshot and not args.selftest:
-        if not _single_instance(app):
+        profile = ""
+        if args.settings_file:
+            import hashlib
+            profile = hashlib.sha1(os.path.abspath(args.settings_file).lower().encode("utf-8")).hexdigest()[:10]
+        ok = _single_instance(app, profile)
+        if not ok and args.after_update:                 # the old copy is still closing: give it a moment
+            import time as _t
+            end = _t.time() + 20
+            while not ok and _t.time() < end:
+                _t.sleep(0.4)
+                ok = _single_instance(app, profile)
+        if not ok:
             return 0
     sf = args.settings_file or settings_path()
     settings = CompanionSettings.load(sf)
@@ -224,6 +254,8 @@ def main(argv=None) -> int:
                 except Exception:
                     pass
     ctl.start_services()
+    if not args.screenshot:
+        _start_update_housekeeping(win)
     if args.screenshot:
         def grab():
             win.grab().save(args.screenshot)

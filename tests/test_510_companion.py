@@ -41,7 +41,8 @@ ALLOWED_ARCHIVE_URLS = ("https://raw.githubusercontent.com/KingTren/wurm-server-
 
 
 # The title banner's byline (the author credit under the app name) is the one other place the name may appear.
-ALLOWED_TEXT = ('BYLINE = "by ' + 'King' + 'Tren"',)
+# The update check needs this repository's own name once (the releases it reads); that single line is the other exception.
+ALLOWED_TEXT = ('BYLINE = "by ' + 'King' + 'Tren"', 'REPO = "' + 'King' + 'Tren/WurmCompanion"')
 
 
 def _without_allowed_urls(text):

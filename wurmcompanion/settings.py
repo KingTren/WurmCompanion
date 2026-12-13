@@ -39,6 +39,9 @@ class CompanionSettings:
     area_feed_urls: dict = field(default_factory=dict)
     # Area events: shared archive base URL (<base>/<server>.json); "" turns the archive off
     area_archive_base: str = "https://raw.githubusercontent.com/KingTren/wurm-server-feeds/main/data"
+    update_check_on_launch: bool = True     # look for a newer release on start (at most once a day); nothing installs without a click
+    update_last_check: float = 0.0          # when the last check was made (epoch seconds)
+    update_skipped_version: str = ""        # a release tag the user chose "Skip this version" for
     look_version: int = 3                   # 3 = the forge look exists; older files still on an earlier default switch to it once
 
     @property
