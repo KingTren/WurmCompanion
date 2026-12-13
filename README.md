@@ -52,6 +52,18 @@ web pages (the official server stats and community map data) that you ask it to 
 - **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files.  Timers can also start prayer, meditation and sermon cooldown timers from your event log (prayer uses the minutes the game states; meditation and sermon use approximate Wurmpedia figures).
 - **Journal** (2.0): logbooks rebuilt from your own _Event and _Friends logs - Deliveries and mail (tick 'arrived' yourself, add a note, bank balance at acceptance), Affinity foods, Inspiration and rarity, Animal notebook (from your own examine lines), Bank ledger with the likely cause of each change, Friends online with optional login alerts, Area events (settlements founded or disbanded, uniques slain, rifts and disband warnings, from the official server message feed https://<server>.game.wurmonline.com/battles/server_feed.xml for your server or all servers, kept in a local history in %APPDATA%\WurmCompanion\area_history.json, plus the same announcements in your event log) and Deed disband warnings.
 
+## Screenshots
+
+All screenshots are from version 2.0.1 with demo data (character "Demo").
+
+| | |
+|---|---|
+| **Info**: Wurm clock and season, players online, harvest calendar, currency, deed upkeep<br>![Info tab](docs/screenshots/info.png) | **Map**: the Cadence world map with deeds, highways and layers<br>![Map tab](docs/screenshots/map.png) |
+| **Deed**: a deed plan export drawn top-down, with a summary<br>![Deed tab](docs/screenshots/deed.png) | **Tools > Skills**: skill levels, gains and a 30-day chart<br>![Skills page](docs/screenshots/skills.png) |
+| **Tools > Timers**: forge fuel, crops, animal care and other timers<br>![Timers page](docs/screenshots/timers.png) | **Journal > Affinities**: affinity foods and the insights you got<br>![Affinities page](docs/screenshots/affinities.png) |
+| **Journal > Animals**: the animal notebook from your own examine lines<br>![Animals page](docs/screenshots/animals.png) | **Journal > Area events**: settlements founded or disbanded and uniques slain<br>![Area events page](docs/screenshots/area_events.png) |
+| **Journal > Rarity**: moments of inspiration and rare, supreme or fantastic items<br>![Rarity page](docs/screenshots/rarity.png) | **Journal > Deliveries**: deliveries and mail with bank balance at acceptance<br>![Deliveries page](docs/screenshots/deliveries.png) |
+
 ## First start
 
 The setup dialog asks for your Wurm folder (the one that contains `players`) and your character. If the Wurm folder is
