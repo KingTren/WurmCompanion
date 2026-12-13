@@ -375,6 +375,35 @@ def test_relaunch_keeps_the_original_arguments(monkeypatch, tmp_path):
     import subprocess
     got = {}
     monkeypatch.setattr(subprocess, "Popen", lambda cmd, **k: got.update(cmd=cmd, env=k.get("env")))
-    up.relaunch(str(tmp_path / "WurmCompanion.exe"), ("--settings-file", "x.json", "--after-update"))
-    assert got["cmd"][1:] == ["--settings-file", "x.json", "--after-update"]
+    up.relaunch(str(tmp_path / "WurmCompanion.exe"), ("--settings-file", "x.json"))
+    assert got["cmd"][1:] == ["--settings-file", "x.json"]       # no new flag: a build that does not know it would refuse to start
     assert got["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+    assert got["env"][up.AFTER_UPDATE_ENV] == "1"
+
+
+def test_just_updated_hint_comes_from_the_environment(monkeypatch):
+    from types import SimpleNamespace
+    from wurmcompanion import app as appmod
+    monkeypatch.delenv(up.AFTER_UPDATE_ENV, raising=False)
+    assert appmod._just_updated(SimpleNamespace(after_update=False)) is False
+    monkeypatch.setenv(up.AFTER_UPDATE_ENV, "1")
+    assert appmod._just_updated(SimpleNamespace(after_update=False)) is True
+    assert up.AFTER_UPDATE_ENV not in __import__("os").environ      # consumed, so a child of the app does not inherit it
+
+
+def test_claim_instance_retries_after_an_update(monkeypatch):
+    """A copy started by the updater retries the single-instance lock instead of exiting at once."""
+    import time
+    from wurmcompanion import app as appmod
+    calls = []
+    def fake_single(app, profile=""):
+        calls.append(1)
+        return len(calls) >= 3                                       # the old copy lets go on the third try
+    monkeypatch.setattr(appmod, "_single_instance", fake_single)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    assert appmod._claim_instance(None, "p", True) is True and len(calls) == 3
+    calls.clear()
+    assert appmod._claim_instance(None, "p", False) is False and len(calls) == 1       # a normal second launch gives up at once
+    calls.clear()
+    monkeypatch.setattr(appmod, "_single_instance", lambda app, profile="": False)
+    assert appmod._claim_instance(None, "p", True, wait=0.0) is False                   # and an update never waits forever

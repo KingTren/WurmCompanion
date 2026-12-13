@@ -347,10 +347,16 @@ def cleanup_old(exe: str) -> bool:
         return False
 
 
-def relaunch(exe: str, args: Tuple[str, ...] = ("--after-update",)) -> None:
-    """Start the (new) exe as a separate process.  PyInstaller's one-file reset variable makes it unpack its own copy."""
+AFTER_UPDATE_ENV = "WURM_COMPANION_AFTER_UPDATE"
+
+
+def relaunch(exe: str, args: Tuple[str, ...] = ()) -> None:
+    """Start the (new) exe as a separate process.  PyInstaller's one-file reset variable makes it unpack its own copy.
+    The "just updated" hint travels in the environment, not as a command-line flag, so an older or newer build that has
+    never heard of it still starts normally."""
     import subprocess
     env = dict(os.environ)
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    env[AFTER_UPDATE_ENV] = "1"
     flags = 0x00000008 | 0x00000200 if sys.platform.startswith("win") else 0      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     subprocess.Popen([exe] + list(args), env=env, close_fds=True, creationflags=flags, cwd=os.path.dirname(exe))

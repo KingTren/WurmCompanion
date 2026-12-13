@@ -221,7 +221,7 @@ class UpdateDialog(QDialog):
             srv.close()                                   # so the new copy is not mistaken for a second instance
         try:
             import sys
-            updater.relaunch(self.exe, tuple(a for a in sys.argv[1:] if a != "--after-update") + ("--after-update",))
+            updater.relaunch(self.exe, tuple(a for a in sys.argv[1:] if a != "--after-update"))
         except Exception as e:
             self._say("Updated, but the program could not restart itself (%s). Please start it again." % e, bad=True)
             return

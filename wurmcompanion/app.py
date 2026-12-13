@@ -124,6 +124,24 @@ def _preload_native_libs() -> None:
         pass
 
 
+def _just_updated(args) -> bool:
+    """True when the updater started this process (an environment hint; the old --after-update flag is still accepted)."""
+    from wurmcompanion.core.updater import AFTER_UPDATE_ENV
+    hint = os.environ.pop(AFTER_UPDATE_ENV, "")
+    return bool(hint) or bool(getattr(args, "after_update", False))
+
+
+def _claim_instance(app, profile: str, just_updated: bool, wait: float = 12.0) -> bool:
+    """Take the single-instance lock.  Right after an update the old copy may still be closing, so retry for a while."""
+    import time
+    ok = _single_instance(app, profile)
+    end = time.time() + wait
+    while not ok and just_updated and time.time() < end:
+        time.sleep(0.4)
+        ok = _single_instance(app, profile)
+    return ok
+
+
 def _single_instance(app, profile: str = "") -> bool:
     """True = we are the only interactive instance. A second interactive launch raises the first and exits.
     Screenshot / selftest launches skip this so the build scripts can run them while the app is open."""
@@ -213,14 +231,7 @@ def main(argv=None) -> int:
         if args.settings_file:
             import hashlib
             profile = hashlib.sha1(os.path.abspath(args.settings_file).lower().encode("utf-8")).hexdigest()[:10]
-        ok = _single_instance(app, profile)
-        if not ok and args.after_update:                 # the old copy is still closing: give it a moment
-            import time as _t
-            end = _t.time() + 20
-            while not ok and _t.time() < end:
-                _t.sleep(0.4)
-                ok = _single_instance(app, profile)
-        if not ok:
+        if not _claim_instance(app, profile, _just_updated(args)):
             return 0
     sf = args.settings_file or settings_path()
     settings = CompanionSettings.load(sf)
