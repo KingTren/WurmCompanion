@@ -29,6 +29,25 @@ def test_meditation_lines_from_owner_event_log():
     assert m.kind == Kind.SKILL_GAIN and m.data["skill"] == "Meditating"
 
 
+def test_meditation_cooldown_uses_the_duration_the_game_reports():
+    e = ev("You feel that it will take you a while before you are ready to meditate again. "
+           "You can gain skill from meditating again in 2 hours, 30 minutes.")
+    assert e.kind == Kind.MEDITATE_COOLDOWN
+    assert e.data["seconds"] == 9000
+
+
+def test_logged_meditation_timer_uses_game_duration_not_a_fixed_30_minutes():
+    from wurmcompanion.core.tools.timers import TimerManager
+    from wurmcompanion.core.events import parse_line
+    now = [1000.0]
+    tm = TimerManager(clock=lambda: now[0])
+    e = parse_line("[12:00:00] You feel that it will take you a while before you are ready to meditate again. "
+                   "You can gain skill from meditating again in 2 hours, 30 minutes.")
+    tm.feed(e)
+    timer = next(t for t in tm.timers if t.id == "cooldown:meditation")
+    assert timer.due - now[0] == 9000
+
+
 def test_animal_tend_lines_from_owner_event_log():
     e = ev("[16:15:05] You have now tended to aged fat Kickerpure and he seems pleased.")
     assert e.kind == Kind.ANIMAL_TEND and e.data["who"] == "aged fat Kickerpure" and e.data["they"] == "he"
@@ -42,6 +61,13 @@ def test_breeding_wording_quoted_in_chat_but_not_yet_in_event_log():
     assert i.kind == Kind.CREATURE_INTIMATE
     g = ev("You guess that she might give birth in 6 days.")
     assert g.kind == Kind.BIRTH_GUESS and g.data["when"] == "6 days"
+
+
+def test_animal_notebook_keeps_skill_qualified_pregnancy_estimates():
+    from wurmcompanion.core.journal import pregnancy_estimate
+    assert pregnancy_estimate("You make an educated guess that she will give birth in 2 days.") == "2 days"
+    assert pregnancy_estimate("You predict she will give birth in 6 days, 9 hours.") == "6 days, 9 hours"
+    assert pregnancy_estimate("She will deliver in about 4 days.") == "4 days"
 
 
 def test_sermon_end_wording_not_yet_in_owner_logs():

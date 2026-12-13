@@ -6,7 +6,7 @@ Preset durations are ESTIMATES - Wurm does not print a 'done' line for most of t
                 Trigger (VERIFIED): 'The fire within the forge (...) is starting to fade.' -> 'Forge: add fuel' now-alarm.
 * Crops:        Wurmpedia 'Farming': 'several real-life days', tend about once a day. Defaults: tend 24 h, ripe 72 h (estimate).
 * Animal care:  'You have now tended to <animal> and he/she seems pleased.' (VERIFIED) -> 24 h timer per animal (estimate).
-* Breeding:     no pregnancy wording in your logs; manual timer, default 72 h (estimate).
+* Pregnancy:    no fixed birth timer; the Animal notebook keeps the estimate from an animal examine when present.
 * Food decay:   manual, default 24 h (estimate; food bins on a deed stop decay).
 """
 from __future__ import annotations
@@ -28,18 +28,16 @@ PRESETS = [
     dict(name="Crops ripe", seconds=72 * 3600, repeat=False, trigger="", note="estimate: 'several days' (Wurmpedia)"),
     dict(name="Care for {1}", seconds=24 * 3600, repeat=False, trigger=r"^You have now tended to (.+?) and (?:he|she|it) seems pleased\.",
          note="VERIFIED trigger; 24 h is an estimate"),
-    dict(name="Breeding: birth due", seconds=72 * 3600, repeat=False, trigger="", note="estimate - no pregnancy line in your logs"),
     dict(name="Food decay check", seconds=24 * 3600, repeat=True, trigger="", note="estimate"),
 ]
 
 
 # Cooldown timers (1.1): started from your own event-log lines, kept in timers.json so they survive a restart.
-# (id, name, event kind, default seconds, note).  Prayer uses the minutes the game states; the rest are Wurmpedia figures.
+# (id, name, event kind, fallback seconds, note). Cooldowns use game-reported durations wherever available.
 LOG_COOLDOWNS = [
-    ("cooldown:prayer", "Prayer: faith gain again", "pray_cooldown", 20 * 60, "from the game's own 'again in N minutes' line"),
-    ("cooldown:meditation", "Meditation again", "meditate_ok", 30 * 60,
-     "approximate: 30 min per Wurmpedia (longer after several sessions a day - not tracked)"),
-    ("cooldown:sermon", "Sermon again", "sermon_end", 3 * 3600, "approximate: 3 h per Wurmpedia"),
+    ("cooldown:prayer", "Prayer: faith gain again", "pray_cooldown", 20 * 60, "duration reported by the game"),
+    ("cooldown:meditation", "Meditation: skill chance again", "meditate_cooldown", 0, "duration reported by the game"),
+    ("cooldown:sermon", "Preach again", "sermon_end", 3 * 3600, "3-hour preacher cooldown per Wurmpedia"),
 ]
 
 
@@ -141,7 +139,7 @@ class TimerManager:
         self.save()
 
     def _cooldowns(self, ev: Event) -> int:
-        """Prayer / meditation / sermon cooldowns from your own event lines (one fixed timer each, restarted on each line)."""
+        """Prayer and meditation use their logged duration; the sermon timer uses the documented preacher cooldown."""
         if not self.cooldowns_on:
             return 0
         kind = getattr(ev.kind, "value", ev.kind)
@@ -153,11 +151,21 @@ class TimerManager:
                     secs = int((ev.data or {}).get("minutes")) * 60
                 except (TypeError, ValueError):
                     pass
+            elif k == "meditate_cooldown":
+                try:
+                    secs = int((ev.data or {}).get("seconds", 0))
+                except (TypeError, ValueError):
+                    secs = 0
+                if secs <= 0:
+                    return 0
             t = next((x for x in self.timers if x.id == tid), None)
             if t is None:
                 t = Timer(name, float(secs), False, "", note, id=tid)
                 self.timers.append(t)
             t.seconds, t.due, t.fired = float(secs), self.clock() + secs, False
+            if k == "pray_cooldown":
+                left = (ev.data or {}).get("left", "")
+                t.note = "Game reports %s more faith-eligible prayer%s today." % (left, "" if left == "1" else "s") if left else "duration reported by the game"
             self.save()
             return 0
         return 0

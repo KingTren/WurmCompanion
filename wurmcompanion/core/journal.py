@@ -568,7 +568,7 @@ PARENTS = _R(r"^(?:His|Her|Its) mother (?:is|was) (?:the )?(.+?)\.(?: (?:His|Her
 COLOUR = _R(r"^(?:His|Her|Its) colou?r is (.+?)\.$")                                     # V
 BRAND = _R(r"^(?:He|She|It) has been branded by and belongs to the settlement of (.+?)\.$")  # V
 CARE = _R(r"^(?:He|She|It) is being taken care of by (.+?)\.$")                           # V
-PREG = _R(r"^(?:She|It) will deliver in about (\d+) days?\.$")                            # W
+PREG = _R(r"^(?:You (?:(?:make an educated guess that )|(?:predict )|(?:feel confident )|(?:guess that ))?(?:(?:she|it) )?(?:(?:will|might) )?(?:give birth|deliver) in (?:about )?|(?:She|It) will deliver in about )(.+?)\.$")  # Wurmpedia estimate phrasings
 NAME_HINT = _R(r"^You (?:smile at|start leading|stop leading|tend to|groom|feed|brand|pet) (?:the )?(.+?)\.$")  # V (smile)
 GIVE_BIRTH = _R(r"^(.+?) gives? birth to (.+?)!$")                                         # W
 _AGE = r"(?:young|adolescent|mature|aged|old|venerable|fat|starving|underweight|very|scrawny|diseased|champion|greenish|lagging|alert|slow|strong|tough|nimble|fierce|angry|hardened|raging|scared|sly|fat)"
@@ -587,6 +587,12 @@ def species_of(desc: str) -> str:
         if re.search(r"\b%ss?\b" % re.escape(sp), low):
             return sp
     return "animal"
+
+
+def pregnancy_estimate(text: str) -> Optional[str]:
+    """Return the game-reported pregnancy estimate without inventing a fixed birth timer."""
+    m = PREG.match((text or "").strip())
+    return m.group(1).strip() if m else None
 
 
 class Animals:
@@ -618,8 +624,8 @@ class Animals:
                     rec["brand"] = BRAND.match(s).group(1)
                 elif CARE.match(s):
                     rec["care"] = CARE.match(s).group(1)
-                elif PREG.match(s):
-                    rec["due"] = "%s days" % PREG.match(s).group(1)
+                elif pregnancy_estimate(s):
+                    rec["due"] = pregnancy_estimate(s)
                 elif rec["species"] == "animal" and not s.startswith("You "):
                     sp = species_of(s)
                     if sp != "animal":
@@ -635,9 +641,9 @@ class Animals:
             if m:
                 r["mother"] = animal_name(m.group(1))
                 r["father"] = animal_name(m.group(2) or "")
-            m = PREG.match(text)
-            if m:
-                r["due"] = "%s days" % m.group(1)
+            due = pregnancy_estimate(text)
+            if due:
+                r["due"] = due
             if COLOUR.match(text) or PARENTS.match(text):
                 self._merge_named()         # the examine block is complete: fold a named animal into its earlier row
 

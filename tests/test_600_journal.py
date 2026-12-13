@@ -145,7 +145,12 @@ def test_log_cooldown_timers(tmp_path):
                   "event", (1, 0, 0), {"minutes": "17", "left": "3"}))
     tm.feed(Event(Kind.MEDITATE_OK, "You finish your meditation.", "event", (1, 0, 0), {}))
     ids = {t.id: t for t in tm.timers}
-    assert ids["cooldown:prayer"].due == T0 + 17 * 60 and ids["cooldown:meditation"].due == T0 + 30 * 60
+    assert ids["cooldown:prayer"].due == T0 + 17 * 60
+    assert "cooldown:meditation" not in ids  # do not invent the old fixed 30-minute cooldown
+    tm.feed(Event(Kind.MEDITATE_COOLDOWN, "You can gain skill from meditating again in 2 hours, 30 minutes.",
+                  "event", (1, 30, 0), {"duration": "2 hours, 30 minutes", "seconds": 9000}))
+    ids = {t.id: t for t in tm.timers}
+    assert ids["cooldown:meditation"].due == T0 + 9000
     again = TimerManager(str(tmp_path / "timers.json"), clock=lambda: now[0])
     assert {t.id for t in again.timers} >= {"cooldown:prayer", "cooldown:meditation"}
     again.set_cooldowns(False)

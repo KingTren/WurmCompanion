@@ -45,8 +45,10 @@ Date: 2026-12-10 (America/Denver). Status values: verified / removed / shown-as-
 | Deed disband | 'X will disband in T.' / disbanding stopped | user's _Event log | verified wording; pops up + sound |
 | Area events | "The settlement of X has just been founded by Y.", "... has just been disbanded[ by Y].", "The <creature> has been slain.", disband warnings | official server message feed https://<server>.game.wurmonline.com/battles/server_feed.xml (last 50 messages, cleared at restart; stored locally) + user's _Event log | feed wording verified live; also the '... slayed The <creature>' line listing the slayers |
 | Prayer cooldown timer | minutes from 'You can gain Faith from praying again in N minutes' | user's _Event log | verified |
-| Meditation cooldown timer | 30 min after 'You finish your meditation.' | Wurmpedia | approximate (longer after several sessions a day) |
-| Sermon cooldown timer | 3 h after 'You finish this sermon.' | Wurmpedia | approximate, wording not yet in user's logs |
+| Meditation cooldown timer | duration in the game message when it states next skill eligibility | Wurmpedia Meditating + event log | uses logged duration; does not invent a 30-minute fallback |
+| Sermon cooldown timer | 3 h for the sermon-giver | Wurmpedia Sermon | role-specific; listener's 30-minute alignment timer is not modeled |
+| Animal pregnancy estimate | examine text varies with Animal Husbandry skill; some servers differ | Wurmpedia Animal husbandry + examine logs | preserve the estimate text; no fixed birth-time timer |
+| Mining wall cues | wall-nearly-open / wall-breaks lines; map position is user selected | Wurmpedia Mining / Mining warnings + event log | optional map assist, off by default, applies only at user-selected position |
 
 ## Map / Deed
 | Feature | Value | Source | Status |

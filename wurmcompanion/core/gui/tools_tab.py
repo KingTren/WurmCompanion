@@ -540,8 +540,7 @@ class TimersPage(QWidget):
         v.addWidget(_note("Timers keep running when the app is closed (due times are saved).  You set every duration yourself; "
                           "nothing here is a guess.  A log trigger starts a timer when a matching line appears in your own "
                           "event log; '{1}' in the name = the first (group) of the trigger."))
-        self.cooldowns = QCheckBox("Cooldown timers from your log: prayer (minutes the game states), meditation (~30 min) and sermon (~3 h) "
-                              "start from your event log - the last two are Wurmpedia figures, approximate")
+        self.cooldowns = QCheckBox("Cooldown timers: prayer and meditation use durations stated in your log; preaching uses the 3-hour Wurmpedia cooldown")
         self.cooldowns.setChecked(bool(getattr(self.hub.timers, "cooldowns_on", True)))
         self.cooldowns.toggled.connect(lambda on: self.hub.timers.set_cooldowns(on))
         v.addWidget(self.cooldowns)

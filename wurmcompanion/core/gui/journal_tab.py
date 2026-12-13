@@ -604,8 +604,9 @@ class RarityPage(_Page):
 
 class AnimalsPage(_Page):
     def __init__(self, ctl, parent=None):
-        super().__init__(ctl, "Animals you examined.  Examine text does not include the name: smile at (or lead) the animal "
-                              "just before examining it and the name is picked up.", parent)
+        super().__init__(ctl, "Animals you examined. Examine text does not include the name: smile at (or lead) the animal "
+                              "just before examining it and the name is picked up. Pregnancy due values are the game's "
+                              "skill-qualified estimate, not an exact timer; precision and server timing can vary.", parent)
         self.table = _table(["When", "Name", "Species", "Sex", "Traits", "Colour", "Mother", "Father", "Brand", "Care", "Due"])
         ah = self.table.horizontalHeader()
         ah.setSectionResizeMode(QHeaderView.Interactive)

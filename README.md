@@ -97,7 +97,7 @@ anything odd as a GitHub issue.
 - **Map**: the world map with deeds, an optional disbanded-deeds layer, your pins, ore nodes from your log, and "I'm here".
 - **Deed**: your deed plan export (`deed.<Deed_Name>.YYYYMMDD.HHMM.MAP`) drawn top-down, with a summary and a comparison of
   two exports. A closed deed line prefills the upkeep calculator.
-- **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files.  Timers can also start prayer, meditation and sermon cooldown timers from your event log (prayer uses the minutes the game states; meditation and sermon use approximate Wurmpedia figures).
+- **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files. Prayer and meditation cooldowns use durations reported in the log when available; the sermon timer is the Wurmpedia's 3-hour cooldown for the preacher.
 - **Journal** (2.0): logbooks rebuilt from your own _Event and _Friends logs - Deliveries and mail (tick 'arrived' yourself, add a note, bank balance at acceptance), Affinity foods, Inspiration and rarity, Animal notebook (from your own examine lines), Bank ledger with the likely cause of each change, Friends online with optional login alerts, Area events (settlements founded or disbanded, uniques slain, rifts and disband warnings, from the official server message feed https://<server>.game.wurmonline.com/battles/server_feed.xml for your server or all servers, kept in a local history in area_history.json in the data folder, plus the same announcements in your event log) and Deed disband warnings.
 
 ## Screenshots

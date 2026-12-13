@@ -122,6 +122,7 @@ class Kind(str, Enum):
     PRAY_COOLDOWN = "pray_cooldown"    # V: "You can gain Faith from praying again in 20 minutes, and can do so 4 more times today."
     MEDITATE_START = "meditate_start"  # V: "You start meditating."
     MEDITATE_OK = "meditate_ok"        # V: "You finish your meditation."
+    MEDITATE_COOLDOWN = "meditate_cooldown"  # game-reported next eligible meditation time
     ANIMAL_TEND = "animal_tend"        # V: "You have now tended to aged fat Kickerpure and he seems pleased."
     CREATURE_INTIMATE = "creature_intimate"  # wording quoted in Freedom chat, not yet in the owner's _Event
     BIRTH_GUESS = "birth_guess"        # wording quoted in GL-Freedom chat, not yet in the owner's _Event
@@ -324,6 +325,8 @@ _RULES: list[tuple[re.Pattern, Kind, tuple]] = [
      Kind.PRAY_COOLDOWN, ("minutes", "left")),
     (_R(r"^You start meditating\.$"), Kind.MEDITATE_START, ()),
     (_R(r"^You finish your meditation\.$"), Kind.MEDITATE_OK, ()),
+    (_R(r"^You feel that it will take you a while before you are ready to meditate again\. You can gain skill from meditating again in (.+?)\.$"),
+     Kind.MEDITATE_COOLDOWN, ("duration",)),
     (_R(r"^You have now tended to (.+) and (he|she|it) seems pleased\.$"), Kind.ANIMAL_TEND, ("who", "they")),
     (_R(r"^The (.+) and the (.+) get intimate\.$"), Kind.CREATURE_INTIMATE, ("a", "b")),
     (_R(r"^You guess that (he|she|it) might give birth in (.+)\.$"), Kind.BIRTH_GUESS, ("they", "when")),
@@ -515,8 +518,23 @@ def parse_line(raw: str, source: str = "event") -> Optional[Event]:
         mm = rx.match(text)
         if mm:
             data = {n: (mm.group(i + 1) or "").strip() for i, n in enumerate(names)}
+            if kind == Kind.MEDITATE_COOLDOWN:
+                data["seconds"] = parse_duration_seconds(data.get("duration", ""))
             return Event(kind, text, source, hms, data)
     return Event(Kind.UNKNOWN, text, source, hms)
+
+
+_DURATION_PART = re.compile(r"(\d+)\s*(days?|hours?|minutes?|seconds?)", re.I)
+
+
+def parse_duration_seconds(text: str) -> int:
+    """Convert a game-reported duration such as '2 hours, 30 minutes' to seconds."""
+    total = 0
+    for amount, unit in _DURATION_PART.findall(text or ""):
+        unit = unit.lower()
+        scale = 86400 if unit.startswith("day") else 3600 if unit.startswith("hour") else 60 if unit.startswith("minute") else 1
+        total += int(amount) * scale
+    return total
 
 
 # ---------------------------------------------------------------- ore-finding helpers (Map tab)
