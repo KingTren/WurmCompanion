@@ -9,7 +9,7 @@ from typing import List, Tuple
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QHeaderView, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter, QTableWidget, QTabWidget, QVBoxLayout,
+from PySide6.QtWidgets import (QStyledItemDelegate, QCheckBox, QComboBox, QHeaderView, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter, QTableWidget, QTabWidget, QVBoxLayout,
                                QWidget)
 
 from ..tools.market import fmt_money
@@ -52,6 +52,119 @@ class _Page(QWidget):
         pass
 
 
+ARRIVED_ROLE = Qt.UserRole + 1          # the delivery's "arrived" flag, kept on the Arrived cell
+
+
+class DeliveryButtonsDelegate(QStyledItemDelegate):
+    """Paints an 'Arrived' and a 'Not arrived' button in the Arrived cell of each delivery row (no widget per row, so
+    thousands of deliveries stay fast) and turns a click on one of them into a mark for that row only."""
+    LABELS = (("Arrived", True, "Mark this delivery as arrived"), ("Not arrived", False, "Mark this delivery as not arrived"))
+    PAD_X, GAP, MARGIN, PAD_Y = 11, 4, 4, 3
+
+    def __init__(self, page):
+        super().__init__(page.table)
+        self.page = page
+        self._hover = None                     # (row, button index) under the mouse
+
+    @staticmethod
+    def button_font(base):
+        from PySide6.QtGui import QFont
+        f = QFont(base)
+        f.setBold(True)
+        f.setPixelSize(12)
+        return f
+
+    def metrics(self, base):
+        from PySide6.QtGui import QFontMetrics
+        fm = QFontMetrics(self.button_font(base))
+        widths = [fm.horizontalAdvance(t) + 2 * self.PAD_X + 2 for t, _o, _tip in self.LABELS]
+        height = max(fm.height(), 16) + 2 * self.PAD_Y + 2
+        return widths, height
+
+    def size_hint(self, base):
+        widths, height = self.metrics(base)
+        return sum(widths) + self.GAP + 2 * self.MARGIN + 6, height + 6
+
+    def button_rects(self, rect, base):
+        widths, height = self.metrics(base)
+        y = rect.y() + (rect.height() - height) / 2.0
+        x = rect.x() + self.MARGIN
+        out = []
+        for w in widths:
+            out.append(QRectF(x, y, w, height))
+            x += w + self.GAP
+        return out
+
+    def paint(self, painter, option, index):
+        from PySide6.QtGui import QLinearGradient, QBrush
+        self.initStyleOption(option, index)
+        opt = option
+        style = opt.widget.style() if opt.widget is not None else None
+        text = opt.text
+        opt.text = ""
+        if style is not None:
+            style.drawControl(style.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
+        arrived = bool(index.data(ARRIVED_ROLE))
+        forge = theme.CURRENT == "forge"
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        painter.setFont(self.button_font(opt.font))
+        for k, (r, (label, on, _tip)) in enumerate(zip(self.button_rects(opt.rect, opt.font), self.LABELS)):
+            checked = arrived == on
+            hover = self._hover == (index.row(), k)
+            if checked:
+                if forge:
+                    g = QLinearGradient(r.topLeft(), r.bottomLeft()); g.setColorAt(0, QColor("#ffb45a")); g.setColorAt(1, QColor("#c2520f"))
+                    painter.setBrush(QBrush(g)); painter.setPen(QPen(QColor("#ffd08a"), 1))
+                else:
+                    painter.setBrush(QColor(theme.ACCENT)); painter.setPen(QPen(QColor(theme.ACCENT), 1))
+                fg = QColor("#1e0d03") if forge else QColor(theme.PANEL)
+            else:
+                if forge:
+                    g = QLinearGradient(r.topLeft(), r.bottomLeft())
+                    if hover:
+                        g.setColorAt(0, QColor("#5a4a3c")); g.setColorAt(0.5, QColor("#3d3027")); g.setColorAt(1, QColor("#2a211a"))
+                    else:
+                        g.setColorAt(0, QColor("#46413b")); g.setColorAt(0.5, QColor("#2f2b27")); g.setColorAt(1, QColor("#211f1c"))
+                    painter.setBrush(QBrush(g)); painter.setPen(QPen(QColor("#e8731c" if hover else "#0c0b0a"), 1))
+                    fg = QColor("#ffe6bf" if hover else "#e6d8b8")
+                else:
+                    painter.setBrush(QColor(theme.PANEL2)); painter.setPen(QPen(QColor(theme.BORDER), 1))
+                    fg = QColor(theme.TEXT)
+            painter.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), 4, 4)
+            painter.setPen(fg)
+            painter.drawText(r, Qt.AlignCenter, label)
+        painter.restore()
+
+    def _button_at(self, pos, rect, base):
+        for k, r in enumerate(self.button_rects(rect, base)):
+            if r.contains(QPointF(pos)):
+                return k
+        return None
+
+    def editorEvent(self, event, model, option, index):
+        from PySide6.QtCore import QEvent
+        t = event.type()
+        if t in (QEvent.MouseButtonRelease, QEvent.MouseButtonPress, QEvent.MouseButtonDblClick):
+            if event.button() == Qt.LeftButton:
+                k = self._button_at(event.position().toPoint(), option.rect, option.font)
+                if k is not None:
+                    if t == QEvent.MouseButtonRelease:
+                        eid = index.sibling(index.row(), 0).data(Qt.UserRole)
+                        self.page._mark(eid, self.LABELS[k][1])
+                    return True
+        return super().editorEvent(event, model, option, index)
+
+    def helpEvent(self, event, view, option, index):
+        from PySide6.QtWidgets import QToolTip
+        k = self._button_at(event.pos(), option.rect, option.font)
+        if k is None:
+            QToolTip.hideText()
+            return True
+        QToolTip.showText(event.globalPos(), self.LABELS[k][2], view)
+        return True
+
+
 class DeliveriesPage(_Page):
     COL_ARRIVED = 5
 
@@ -62,39 +175,61 @@ class DeliveriesPage(_Page):
                               "logged one.", parent)
         self.status = QLabel(); self.v.addWidget(self.status)
         self.table = _table(["When", "Type", "Who", "Status", "Bank", "Arrived", "Note"])
+        self.delegate = DeliveryButtonsDelegate(self)
+        self.table.setItemDelegateForColumn(self.COL_ARRIVED, self.delegate)
+        self.table.setMouseTracking(True)
+        self.table.horizontalHeader().setSectionResizeMode(self.COL_ARRIVED, QHeaderView.Interactive)
         self.v.addWidget(self.table, 1)
         row = QHBoxLayout()
         self.note = QLineEdit(); self.note.setPlaceholderText("note for the selected delivery")
         b = QPushButton("Save note"); b.clicked.connect(self._save_note)
         row.addWidget(self.note, 1); row.addWidget(b)
         self.v.addLayout(row)
-        self._shown = None                     # ids of the rows whose buttons are on screen
+        self._shown = None                     # what the table currently shows (ids + cell texts)
+        self._fit_buttons()
+
+    def _fit_buttons(self):
+        """Column wide enough and rows tall enough for both button labels, from the current font (any DPI / scaling)."""
+        w, h = self.delegate.size_hint(self.table.font())
+        self.table.horizontalHeader().setMinimumSectionSize(min(self.table.horizontalHeader().minimumSectionSize(), 20))
+        if self.table.columnWidth(self.COL_ARRIVED) < w:
+            self.table.setColumnWidth(self.COL_ARRIVED, w)
+        vh = self.table.verticalHeader()
+        if vh.defaultSectionSize() < h:
+            vh.setDefaultSectionSize(h)
+        for i in range(self.table.rowCount()):
+            if self.table.rowHeight(i) < h:
+                self.table.setRowHeight(i, h)
 
     def _mark(self, eid, on):
-        if eid:
-            self.j.delivery_mark(eid, on); self.refresh(True)
+        """Mark one delivery: save its flag and repaint only its own row (no table rebuild)."""
+        if not eid:
+            return
+        self.j.delivery_mark(eid, on)
+        t = self.table
+        for i in range(t.rowCount()):
+            it = t.item(i, 0)
+            if it is not None and it.data(Qt.UserRole) == eid:
+                cell = t.item(i, self.COL_ARRIVED)
+                if cell is not None:
+                    cell.setData(ARRIVED_ROLE, bool(on))
+                break
 
     def _save_note(self):
         eid = _sel_id(self.table)
         if eid:
-            self.j.delivery_note(eid, self.note.text().strip()); self.note.clear(); self.refresh(True)
+            note = self.note.text().strip()
+            self.j.delivery_note(eid, note); self.note.clear()
+            for i in range(self.table.rowCount()):
+                it = self.table.item(i, 0)
+                if it is not None and it.data(Qt.UserRole) == eid and self.table.item(i, 6) is not None:
+                    self.table.item(i, 6).setText(note)
+                    break
+            self.refresh(True)
 
-    def _buttons(self, eid: str, arrived: bool) -> QWidget:
-        """One 'Arrived' and one 'Not arrived' button for this delivery; the current state is shown pressed."""
-        w = QWidget(); w.setObjectName("deliverybuttons")
-        h = QHBoxLayout(w); h.setContentsMargins(4, 2, 4, 2); h.setSpacing(4)
-        for text, on, tip in (("Arrived", True, "Mark this delivery as arrived"),
-                              ("Not arrived", False, "Mark this delivery as not arrived")):
-            b = QPushButton(text); b.setObjectName("deliverybtn"); b.setCheckable(True)
-            b.setChecked(bool(arrived) == on)
-            b.setToolTip(tip)
-            b.setFocusPolicy(Qt.NoFocus)
-            b.ensurePolished()
-            b.setMinimumWidth(b.fontMetrics().horizontalAdvance(text) + 26)   # the column must fit both labels in full
-            b.clicked.connect(lambda _c=False, eid=eid, on=on: self._mark(eid, on))
-            h.addWidget(b)
-        h.addStretch(1)
-        return w
+    def arrived_state(self, row: int) -> bool:
+        it = self.table.item(row, self.COL_ARRIVED)
+        return bool(it.data(ARRIVED_ROLE)) if it is not None else False
 
     def fill(self):
         d = self.j.deliveries
@@ -109,18 +244,18 @@ class DeliveriesPage(_Page):
             ids.append(e["id"])
             rows.append([_t(e["ts"]), kinds.get(e["kind"], e["kind"]), e["who"], e["status"], _m(e["bank"]),
                          "", u.get("note", "")])
+        key = (tuple(ids), tuple(tuple(r) for r in rows))
+        if key == self._shown and self.table.rowCount() == len(ids):
+            for i, arrived in enumerate(states):          # same rows: only sync the flags, nothing is rebuilt
+                cell = self.table.item(i, self.COL_ARRIVED)
+                if cell is not None and bool(cell.data(ARRIVED_ROLE)) != arrived:
+                    cell.setData(ARRIVED_ROLE, arrived)
+            return
         _fill(self.table, rows, ids)
-        key = tuple(zip(ids, states))
-        if key != self._shown or any(self.table.cellWidget(i, self.COL_ARRIVED) is None for i in range(len(ids))):
-            for i, (eid, arrived) in enumerate(zip(ids, states)):
-                self.table.setCellWidget(i, self.COL_ARRIVED, self._buttons(eid, arrived))
-            self._shown = key
-            if ids:
-                need = self.table.cellWidget(0, self.COL_ARRIVED).sizeHint().width() + 4
-                self.table.setColumnWidth(self.COL_ARRIVED, max(self.table.columnWidth(self.COL_ARRIVED), need))
-            for i in range(len(ids)):
-                cw = self.table.cellWidget(i, self.COL_ARRIVED)
-                self.table.setRowHeight(i, max(self.table.rowHeight(i), cw.sizeHint().height() + 2))
+        for i, arrived in enumerate(states):
+            self.table.item(i, self.COL_ARRIVED).setData(ARRIVED_ROLE, arrived)
+        self._shown = key
+        self._fit_buttons()
 
 
 class PricesPage(_Page):
