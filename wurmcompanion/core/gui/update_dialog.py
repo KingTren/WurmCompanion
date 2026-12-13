@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
-from .. import updater
+from .. import net, updater
 from ... import TITLE, __version__
 
 
@@ -61,9 +61,12 @@ class UpdateController(QObject):
         try:
             try:
                 info = updater.fetch_latest(self._get)
-            except Exception:                                # offline, rate limit, odd data: silent unless the user asked
+            except Exception as e:                           # offline, rate limit, odd data: silent unless the user asked
                 if manual:
-                    self.status.emit("Could not check for updates right now (no connection, or GitHub did not answer).")
+                    if net.is_cert_error(e):
+                        self.status.emit("Could not check for updates: " + net.cert_error_text(e))
+                    else:
+                        self.status.emit("Could not check for updates right now (no connection, or GitHub did not answer).")
                 return
             if updater.should_offer(info, self.ctl.settings, manual):
                 self.found.emit(info, manual)
@@ -183,7 +186,7 @@ class UpdateDialog(QDialog):
         except updater.UpdateError as e:
             self.failed.emit(str(e))
         except Exception as e:
-            self.failed.emit("update failed (%s)" % e)
+            self.failed.emit("update failed (%s)" % (net.cert_error_text(e) if net.is_cert_error(e) else e))
 
     # -- results (GUI thread)
     def _on_progress(self, got: int, total: int):

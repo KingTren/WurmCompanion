@@ -19,6 +19,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from .. import net
 from .coords import SERVERS, ServerSpec
 
 FORMAT = "wurmcompanion-cavemap"
@@ -582,7 +583,7 @@ def _http_get(url: str, timeout: float = 120.0) -> bytes:
     import urllib.request
     from .. import paths as _paths
     req = urllib.request.Request(url, headers={"User-Agent": _paths.user_agent("cave map surface download (user-initiated)")})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with net.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
@@ -606,7 +607,7 @@ def _header_request(url: str, method: str, headers: Dict[str, str], timeout: flo
     h.update(headers)
     req = urllib.request.Request(url, headers=h, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with net.urlopen(req, timeout=timeout) as r:
             body = r.read() if method == "GET" else b""
             return FetchResult(int(getattr(r, "status", 200) or 200), {k.lower(): v for k, v in r.headers.items()}, body)
     except urllib.error.HTTPError as e:

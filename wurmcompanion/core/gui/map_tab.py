@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (QProgressBar, QButtonGroup, QCheckBox, QColorDial
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
 
+from .. import net
 from .. import paths as _paths
 from ..events import Event, Kind, range_pole_offset
 from ..worldmap import basemap
@@ -1535,13 +1536,13 @@ class MapTab(QWidget):
         def work():
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": _paths.user_agent("map refresh (user-initiated)"), "Accept": "application/json"})
-                with urllib.request.urlopen(req, timeout=15) as r:
+                with net.urlopen(req, timeout=15) as r:
                     raw = r.read()
                 data = json.loads(raw.decode("utf-8", "replace"))
                 markers = data if isinstance(data, list) else (data.get("markers") or data.get("data") or [])
                 self._bridge.done.emit(("wurmmaps", markers if isinstance(markers, list) else []))
             except Exception as e:
-                self._bridge.done.emit(("wurmmaps_err", str(e)))
+                self._bridge.done.emit(("wurmmaps_err", net.cert_error_text(e) if net.is_cert_error(e) else str(e)))
         threading.Thread(target=work, name="WurmMapsDisbanded", daemon=True).start()
 
     def refresh_clicked(self):
@@ -1640,7 +1641,7 @@ def explain_error(e: Exception) -> str:
     if isinstance(e, (urllib.error.URLError, socket.gaierror, ConnectionError)):
         r = getattr(e, "reason", e)
         if isinstance(r, ssl.SSLError):
-            return "secure connection failed (%s)" % r
+            return net.cert_error_text(e)
         return "could not connect (%s)" % r
     if isinstance(e, (socket.timeout, TimeoutError)):
         return "timed out"

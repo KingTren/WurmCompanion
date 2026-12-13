@@ -22,6 +22,7 @@ OFFICIAL_HOSTS = (
 )
 WURMNODE_STATUS = "https://www.wurmnode.com/api/v1/serverstatus"
 from wurmcompanion import __version__
+from .. import net
 USER_AGENT = "WurmCompanion/%s (desktop; Info tab)" % __version__
 REFRESH_SECONDS = 180.0
 TOLERANCE_REAL = 120.0        # a later Wurm-time reading within 2 real minutes (16 Wurm minutes) of the running clock agrees
@@ -42,7 +43,7 @@ def cache_path(base: str = "") -> str:
 def _http_get(url: str, timeout: float = TIMEOUT) -> bytes:
     from .. import paths as _paths
     req = urllib.request.Request(url, headers={"User-Agent": _paths.user_agent("(desktop; Info tab)"), "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with net.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
@@ -249,5 +250,7 @@ def _why(e: Exception) -> str:
     if isinstance(e, urllib.error.HTTPError):
         return "HTTP %s" % e.code
     if isinstance(e, urllib.error.URLError):
+        if net.is_cert_error(e):
+            return net.cert_error_text(e)
         return str(getattr(e, "reason", e))
     return str(e)

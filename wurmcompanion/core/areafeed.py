@@ -14,6 +14,8 @@ import re
 import threading
 import time
 import urllib.request
+
+from . import net
 import xml.etree.ElementTree as ET
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -113,7 +115,7 @@ def feed_url_for(server: str, urls: Optional[Dict[str, str]] = None) -> str:
 def _get(url: str, accept: str) -> bytes:
     from . import paths
     req = urllib.request.Request(url, headers={"User-Agent": paths.user_agent("(desktop; Area events)"), "Accept": accept})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with net.urlopen(req, timeout=TIMEOUT) as r:
         return r.read()
 
 
@@ -121,7 +123,7 @@ def fetch_feed(server: str, urls: Optional[Dict[str, str]] = None) -> List[Tuple
     from . import paths
     req = urllib.request.Request(feed_url_for(server, urls),
                                  headers={"User-Agent": paths.user_agent("(desktop; Area events)"), "Accept": "application/xml"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with net.urlopen(req, timeout=TIMEOUT) as r:
         return parse_feed(r.read())
 
 

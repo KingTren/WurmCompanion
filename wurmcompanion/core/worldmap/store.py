@@ -7,6 +7,7 @@ import time
 import urllib.request
 from typing import Callable, List, Optional, Tuple
 
+from .. import net
 from .coords import DEFAULT_SOURCES, ServerSpec, site_image_url, source_pages
 from .sheet import MapData, extract_sheet_json, parse_sheet
 
@@ -167,7 +168,9 @@ def _why(e: Exception) -> str:
         return "HTTP %s" % e.code
     if isinstance(e, urllib.error.URLError):
         r = e.reason
-        return "secure connection failed (%s)" % r if isinstance(r, ssl.SSLError) else "could not connect (%s)" % r
+        if isinstance(r, ssl.SSLError):
+            return net.cert_error_text(e)
+        return "could not connect (%s)" % r
     if isinstance(e, (socket.timeout, TimeoutError)):
         return "timed out"
     return str(e) or e.__class__.__name__
@@ -176,5 +179,5 @@ def _why(e: Exception) -> str:
 def _http_get(url: str, timeout: float = 60.0) -> bytes:
     from .. import paths as _paths
     req = urllib.request.Request(url, headers={"User-Agent": _paths.user_agent("map refresh (user-initiated)")})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with net.urlopen(req, timeout=timeout) as r:
         return r.read()

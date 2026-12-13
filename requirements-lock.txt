@@ -1,6 +1,7 @@
 # Exact versions used by the Windows build (Python 3.12.10, 64-bit). Used by the release workflow.
 altgraph==0.17.5
 colorama==0.4.6
+certifi==2026.11.20
 iniconfig==2.3.1
 numpy==2.5.5
 opencv-python-headless==5.1.0.95

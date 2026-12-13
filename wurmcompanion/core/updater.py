@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, Optional, Tuple
 
 from .. import APP_NAME, __version__
-from . import paths
+from . import net, paths
 
 REPO = "KingTren/WurmCompanion"
 API_LATEST = "https://api.github.com/repos/%s/releases/latest" % REPO
@@ -123,7 +123,7 @@ def _headers() -> Dict[str, str]:
 
 def http_get(url: str, timeout: float = API_TIMEOUT, headers: Optional[Dict[str, str]] = None, max_bytes: int = 2_000_000) -> bytes:
     req = urllib.request.Request(url, headers=headers or _headers())
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with net.urlopen(req, timeout=timeout) as r:
         data = r.read(max_bytes + 1)
     if len(data) > max_bytes:
         raise UpdateError("response too large")
@@ -214,7 +214,7 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
 
 def open_download(url: str, timeout: float = DOWNLOAD_TIMEOUT):
     """Open one release-asset download (redirects are checked host by host).  Returns the response object."""
-    opener = urllib.request.build_opener(_CheckedRedirects)
+    opener = net.build_opener(_CheckedRedirects)
     req = urllib.request.Request(url, headers={"User-Agent": paths.user_agent("(update download)"), "Accept": "application/octet-stream"})
     return opener.open(req, timeout=timeout)
 
@@ -257,7 +257,7 @@ def download_and_verify(info: ReleaseInfo, dest: str, progress: Optional[Callabl
     except UpdateError:
         raise
     except Exception as e:
-        raise UpdateError("could not read the checksum file (%s)" % e)
+        raise UpdateError("could not read the checksum file (%s)" % (net.cert_error_text(e) if net.is_cert_error(e) else e))
     if not expected:
         raise UpdateError("the checksum file has no SHA-256")
     tmp = dest
@@ -294,7 +294,7 @@ def download_and_verify(info: ReleaseInfo, dest: str, progress: Optional[Callabl
         raise
     except Exception as e:
         _remove(tmp)
-        raise UpdateError("download failed (%s)" % e)
+        raise UpdateError("download failed (%s)" % (net.cert_error_text(e) if net.is_cert_error(e) else e))
 
 
 def _remove(path: str) -> None:

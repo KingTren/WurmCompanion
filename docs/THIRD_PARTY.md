@@ -62,6 +62,7 @@ Wurm Companion ships as a single PyInstaller one-file exe. Our Python code is in
   (https://www.qt.io/licensing).
 - OpenCV (opencv-python-headless, used only to read and write the cached map image): Apache-2.0.
 - NumPy: BSD-3-Clause.
+- certifi (the CA certificate bundle used for HTTPS, Mozilla's CA list): MPL-2.0.
 
 ## Cave Map surface images
 

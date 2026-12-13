@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.1
+
+- macOS: fixed server status, maps and update checks failing with a certificate error. Every network call now uses the
+  certificates bundled with certifi as well as the system ones, so HTTPS works in the packaged Mac app (a VPN is fine).
+  Certificate checks stay on. On Windows the Windows certificate store is still used too. A certificate problem is now
+  reported as "secure connection failed (certificate)".
+
 ## 2.3.0
 
 - New: Cave Map tab. Map tunnels and mines tile by tile on any server: a Mine view for mapping as you dig and an Overview with
