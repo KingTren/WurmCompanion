@@ -47,6 +47,12 @@ def test_guards_cost_one_silver_each_on_freedom():
     assert not any("unverified" in n.lower() or "ladder" in n.lower() for n in est.notes)
 
 
+def test_epic_guard_salary_scales_by_half_silver_per_guard():
+    est = estimate(21, 21, guards=3, server_type="epic")
+    assert est.guard_cost == 45_000  # 1s + 1.5s + 2s
+    assert "Epic" in est.notes[1]
+
+
 def test_upkeep_card_shows_an_estimate(qapp=None):
     from PySide6.QtWidgets import QApplication
     from wurmcompanion.controller import CompanionController as Controller
@@ -64,5 +70,8 @@ def test_upkeep_card_shows_an_estimate(qapp=None):
     assert "doubled" in text
     assert "1s, 76c, 40i" in tab.upkeep_lbl.text()
     assert tab.up_ladder is None and tab.up_citmax is None
+    tab.up_server.setCurrentIndex(1)
+    tab.up_guards.setValue(3)
+    assert "4s, 50c" in tab.upkeep_lbl.text()
 
 

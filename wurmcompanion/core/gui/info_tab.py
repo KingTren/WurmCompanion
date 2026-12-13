@@ -10,7 +10,7 @@ from typing import Optional
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFrame, QFormLayout, QGridLayout, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFrame, QFormLayout, QGridLayout, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QProgressBar, QPushButton, QSizePolicy,
                                QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -185,6 +185,10 @@ class InfoTab(QWidget):
         dimw = QWidget(); dimw.setLayout(dim)
         self.up_peri = QSpinBox(); self.up_peri.setRange(0, 50); self.up_peri.setValue(5)
         self.up_guards = QSpinBox(); self.up_guards.setRange(0, 100); self.up_guards.setValue(0)
+        self.up_server = QComboBox()
+        self.up_server.addItem("Freedom", "freedom")
+        self.up_server.addItem("Epic", "epic")
+        self.up_server.setToolTip("Freedom guards cost 1s each monthly. Epic guard upkeep starts at 1s and rises by 50c per additional guard.")
         self.up_cits = QSpinBox(); self.up_cits.setRange(0, 500); self.up_cits.setValue(1)
         self.up_citmax = None
         self.up_unlimited = QCheckBox("Unlimited citizens enabled"); self.up_unlimited.setChecked(False)
@@ -194,6 +198,7 @@ class InfoTab(QWidget):
         self.up_fund.setToolTip("Optional: type the current upkeep fund to see how many months of upkeep it covers.")
         form.addRow("Deed tiles (W × H)", dimw)
         form.addRow("Perimeter (tiles)", self.up_peri)
+        form.addRow("Server rules", self.up_server)
         form.addRow("Guards", self.up_guards)
         form.addRow("Citizens", self.up_cits)
         form.addRow("", self.up_unlimited)
@@ -208,6 +213,7 @@ class InfoTab(QWidget):
         for w in (self.up_w, self.up_h, self.up_peri, self.up_guards, self.up_cits):
             w.valueChanged.connect(self._recompute_upkeep)
         self.up_unlimited.toggled.connect(self._recompute_upkeep)
+        self.up_server.currentIndexChanged.connect(self._recompute_upkeep)
         self.up_fund.textChanged.connect(self._recompute_upkeep)
         grid.addWidget(up_box, 2, 1, Qt.AlignTop)
 
@@ -428,7 +434,8 @@ class InfoTab(QWidget):
                 return
         est = upkeep_calc.estimate(self.up_w.value(), self.up_h.value(), self.up_peri.value(),
                                    self.up_guards.value(), self.up_cits.value(), None, fund,
-                                   unlimited_citizens=self.up_unlimited.isChecked())
+                                   unlimited_citizens=self.up_unlimited.isChecked(),
+                                   server_type=str(self.up_server.currentData()))
         lines = ["%s per month (%d irons)." % (est.monthly_label, est.monthly),
                  "Tiles %d × 20i = %s.  Paid perimeter tiles %d × 5i = %s.  Guards %s." % (
                      est.tiles, upkeep_calc.format_irons(est.tile_cost),
@@ -440,5 +447,5 @@ class InfoTab(QWidget):
             lines.append("Citizen limit %d (deed tiles / 11)." % est.citizen_limit)
         if fund > 0 and est.monthly > 0:
             lines.append("The fund covers %.1f months of upkeep." % (fund / float(est.monthly)))
-        lines.append(upkeep_calc.SOURCE + " Epic guard costs differ.")
+        lines.extend(est.notes[:2])
         self.upkeep_lbl.setText(" ".join(lines))

@@ -3,7 +3,9 @@
 Rates from Wurmpedia "Settlement" (https://www.wurmpedia.com/index.php/Settlement), checked 2026-12-10:
 - Upkeep cost per tile for settlement: 20 iron coins.
 - Upkeep cost per tile for a perimeter: 5 iron coins.  "The first 5 tiles around a settlement deed are free perimeter."
-- Guard monthly salary (per 1): Freedom = 1 silver.  (Epic = 3 silver, and on Epic the cost rises by 0.5s per extra guard.)
+- Guard monthly salary: Freedom = 1 silver each; Epic starts at 1 silver and adds 0.5 silver for each additional guard
+  (1 guard 1s, 2 guards 2.5s, 3 guards 4.5s: Wurmpedia "Spirit templar" and the Settlement page's templar section, checked
+  2026-12-13; the Settlement page's summary table still says "Epic = 3 silver", which the two detailed sections contradict).
 - Minimum 1 silver per month.
 - Citizens: "maximum being the number of deed tiles divided by 11"; with "Unlimited citizens", "while you are above the
   maximum amount of citizens upkeep is doubled".
@@ -21,10 +23,10 @@ from typing import Optional
 TILE_UPKEEP = 20
 PERIMETER_UPKEEP = 5
 FREE_PERIMETER = 5             # first 5 tiles of perimeter are free
-GUARD_UPKEEP = 10_000          # 1 silver per guard per month (Freedom)
+GUARD_UPKEEP = 10_000          # 1 silver per guard per month (Freedom; first Epic guard)
 MINIMUM_UPKEEP = 10_000        # 1 silver / month floor
 CITIZENS_PER_TILES = 11        # citizen limit = deed tiles / 11
-SOURCE = "Rates: Wurmpedia, Settlement page (tile 20i, perimeter 5i beyond the 5 free tiles, guard 1s on Freedom, minimum 1s)."
+SOURCE = "Rates: Wurmpedia Settlement and Spirit templar pages (tile 20i, perimeter 5i beyond 5 free tiles, server-specific guard salary, minimum 1s)."
 
 
 def citizen_limit(width: int, height: int) -> int:
@@ -64,12 +66,15 @@ def perimeter_tiles(width: int, height: int, perimeter: int, free: int = FREE_PE
     return (w + 2 * p) * (h + 2 * p) - (w + 2 * free) * (h + 2 * free)
 
 
-def guard_cost(guards: int, ladder: bool = False) -> tuple[int, str]:
-    """-> (irons, note).  Freedom: 1 silver per guard per month (Wurmpedia).  ``ladder`` is ignored (kept for callers)."""
+def guard_cost(guards: int, server_type: str = "freedom", ladder: bool = False) -> tuple[int, str]:
+    """Monthly guard salary in irons. Epic guards cost 1s, 1.5s, 2s, ...; Freedom costs 1s each."""
     n = max(0, int(guards))
     if n == 0:
         return 0, "no guards"
-    return n * GUARD_UPKEEP, "%d × 1s (Freedom)" % n
+    if str(server_type).lower() == "epic":
+        total = sum(GUARD_UPKEEP + (i * 5_000) for i in range(n))
+        return total, "%d Epic guards (1s, then +50c each)" % n
+    return n * GUARD_UPKEEP, "%d × 1s (%s)" % (n, "Freedom" if str(server_type).lower() == "freedom" else "custom / unverified")
 
 
 def format_irons(n: int) -> str:
@@ -91,15 +96,15 @@ def format_irons(n: int) -> str:
 
 def estimate(width: int, height: int, perimeter: int = 0, guards: int = 0, citizens: int = 0,
              citizen_limit: Optional[int] = None, fund_irons: int = 0, free_perimeter: int = FREE_PERIMETER,
-             ladder: bool = False, unlimited_citizens: bool = False) -> UpkeepEstimate:
+             ladder: bool = False, unlimited_citizens: bool = False, server_type: str = "freedom") -> UpkeepEstimate:
     tiles = deed_tiles(width, height)
     peri = perimeter_tiles(width, height, perimeter, free_perimeter)
     tcost = tiles * TILE_UPKEEP
     pcost = peri * PERIMETER_UPKEEP
-    gcost, gnote = guard_cost(guards)
+    gcost, gnote = guard_cost(guards, server_type)
     sub = tcost + pcost + gcost
     limit = globals()["citizen_limit"](width, height) if citizen_limit is None else max(0, int(citizen_limit))
-    notes = [SOURCE, gnote]
+    notes = ["Rates: Wurmpedia Settlement. Tile 20i; perimeter 5i beyond 5 free tiles; 1s minimum.", gnote]
     doubled = False
     if unlimited_citizens and limit > 0 and citizens > limit:
         sub *= 2

@@ -15,7 +15,7 @@ Date: 2026-12-10 (America/Denver). Status values: verified / removed / shown-as-
 | Currency | bank / marks / rift from /balances lines | user's _Event log | verified (user data) |
 | Upkeep: tile | 20 i per deed tile per month | Wurmpedia Settlement, cost breakdown | verified |
 | Upkeep: perimeter | 5 i per perimeter tile; first 5 tiles free | Wurmpedia Settlement, Perimeter | corrected: free 5 tiles were charged before |
-| Upkeep: guards | 1 s per guard per month on Freedom | Wurmpedia Settlement, Spirit Templars | corrected: unverified +5%/guard ladder removed |
+| Upkeep: guards | Freedom 1 s each; Epic starts at 1 s and adds 0.5 s per additional guard | Wurmpedia Settlement / Spirit Templar | implemented as selectable Freedom or Epic rules |
 | Upkeep: citizens | limit = deed tiles / 11; doubled above limit with Unlimited citizens | Wurmpedia Settlement, Citizens + settings | corrected: limit now computed, user-entered limit removed |
 | Upkeep: minimum | 1 s per month | Wurmpedia Settlement | verified |
 | Upkeep: days left from fund | month = "30 days" (Wurm or real not stated) | Wurmpedia Settlement | shown as months covered only; days conversion removed |
