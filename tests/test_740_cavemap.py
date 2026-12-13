@@ -597,3 +597,32 @@ def test_brush_paint_erase_hover_keys_and_state(tmp_path, app):
     assert t.store.state()["brush"] == 2
     again = CaveMapTab(base_dir=str(tmp_path / "cave"))
     assert again.brush == 2 and again.cb_brush.currentData() == 2
+
+
+# ------------------------------------------------------------------ wall-break log cues (2.4.0)
+def test_wall_cues_are_off_by_default_and_change_only_the_selected_tile(tmp_path, app):
+    from PySide6.QtCore import Qt
+    from wurmcompanion.core.events import Event, Kind
+    t = _tab(tmp_path, app)
+    assert not t.chk_wall_cues.isChecked()
+    t.set_here(1000, 2000)
+    t.set_brush(3)                                              # the brush never applies to log cues
+    assert t.feed_event(Event(Kind.WALL_BREAKS, "The wall breaks!")) is None
+    assert (1000, 2000) not in t.project.tiles
+    t.chk_wall_cues.setChecked(True)
+    assert t.store.state().get("wall_cues") is True
+    assert t.feed_event(Event(Kind.WALL_SOON, "The wall will break soon.")) == "wall_soon"
+    assert t.project.tiles == {(1000, 2000): "wall_soon"}
+    assert t.feed_event(Event(Kind.WALL_BREAKS, "The wall breaks!")) == "tunnel"
+    assert t.project.tiles == {(1000, 2000): "tunnel"}
+    t.undo()
+    assert t.project.tiles == {(1000, 2000): "wall_soon"}
+    t.chk_wall_cues.setChecked(False)
+    t.feed_event(Event(Kind.WALL_BREAKS, "The wall breaks!"))
+    assert t.project.tiles == {(1000, 2000): "wall_soon"}
+    assert t.feed_event(Event(Kind.UNKNOWN, "You mine some iron ore.")) == "iron"
+    # U marks "wall nearly open" at the position (with the brush, like M), and is not used by anything else
+    t.set_brush(1); t.set_here(10, 10)
+    assert _key(t, Qt.Key_U) and t.project.tiles[(10, 10)] == "wall_soon"
+    assert "wall_soon" in cm.TYPE_KEYS and cm.TYPE_LABEL["wall_soon"] == "Wall nearly open"
+    assert not any(hot.lower() == "u" for _k, _l, _c, hot in cm.TILE_TYPES)

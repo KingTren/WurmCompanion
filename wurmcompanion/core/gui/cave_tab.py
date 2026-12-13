@@ -706,6 +706,14 @@ class CaveMapTab(QWidget):
             b = QPushButton(txt); b.clicked.connect(fn); row.addWidget(b)
         v.addLayout(row)
         self.lbl_suggest = self._hint("Ore from your log: nothing mined yet."); v.addWidget(self.lbl_suggest)
+        self.chk_wall_cues = QCheckBox("Mark wall-break log lines at my position")
+        self.chk_wall_cues.setChecked(bool(self.store.state().get("wall_cues", False)))
+        self.chk_wall_cues.setToolTip("Off by default. When on, 'The wall will break soon.' marks the tile you set under "
+                                      "You are here as Wall nearly open, and 'The wall breaks!' marks it as Open tunnel. "
+                                      "Only that one tile changes. Your log has no coordinates, so keep your position on the "
+                                      "wall you are mining.")
+        self.chk_wall_cues.toggled.connect(lambda on: self.store.update_state(wall_cues=bool(on)))
+        v.addWidget(self.chk_wall_cues)
 
         v.addWidget(self._h("Keys (click the map first)"))
         v.addWidget(self._hint(
@@ -713,7 +721,8 @@ class CaveMapTab(QWidget):
             "Shift + arrow: step and mark the new tile\n"
             "Space: mark with the selected type\n"
             "Enter: mark with the ore from your log\n"
-            "M: mark mined (open tunnel)   Del: erase\n"
+            "M: mark mined (open tunnel)   U: wall nearly open\n"
+            "Del: erase\n"
             "[ and ]: smaller / bigger brush\n"
             "1 - 0: pick a type   N: note   C: centre\n"
             "V: switch view   Ctrl+Z / Ctrl+Y: undo / redo\n"
@@ -1313,6 +1322,8 @@ class CaveMapTab(QWidget):
             self.mark_suggested(); return True
         if k == Qt.Key_M:
             self.mark_mined(); return True
+        if k == Qt.Key_U:
+            self.mark_here("wall_soon"); return True
         if k in (Qt.Key_Delete, Qt.Key_Backspace):
             self.erase_here(); return True
         if k == Qt.Key_N and self.project.here:
@@ -1349,13 +1360,30 @@ class CaveMapTab(QWidget):
             self._update_texts()
         return s
 
+    def feed_event(self, ev) -> Optional[str]:
+        """Log lines: ore suggestions always; wall-break lines only when switched on, and then only for the one tile the
+        user set as their position (the log has no coordinates)."""
+        kind = getattr(getattr(ev, "kind", None), "value", getattr(ev, "kind", ""))
+        if kind in ("wall_soon", "wall_breaks"):
+            if not self.chk_wall_cues.isChecked() or self.project.here is None:
+                return None
+            value = "wall_soon" if kind == "wall_soon" else "tunnel"
+            self.history.begin()
+            self._apply([self.project.here], value)
+            self.history.end()
+            self._update_footprint(); self._update_texts()
+            self._flash("From your log: tile %d, %d marked %s." % (self.project.here[0], self.project.here[1],
+                                                                  cm.TYPE_LABEL[value].lower()))
+            return value
+        return self.feed_line(getattr(ev, "text", "") or "")
+
     def poll(self):
         for _ in range(200):
             try:
                 ev = self._events.get_nowait()
             except queue.Empty:
                 break
-            self.feed_line(getattr(ev, "text", "") or "")
+            self.feed_event(ev)
 
     # ------------------------------------------------------------------ surface
     def _set_surface_combo(self, kind: str):

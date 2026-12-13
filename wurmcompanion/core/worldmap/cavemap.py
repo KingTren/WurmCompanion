@@ -31,6 +31,7 @@ MAX_NOTE = 200
 TILE_TYPES: List[Tuple[str, str, str, str]] = [
     ("tunnel", "Open tunnel", "#d9c9a3", "1"),
     ("reinforced", "Reinforced", "#8f7a5a", "2"),
+    ("wall_soon", "Wall nearly open", "#d78339", ""),
     ("rock", "Rock (unmined)", "#5b5e66", "3"),
     ("iron", "Iron", "#b5523b", "4"),
     ("copper", "Copper", "#2fa58a", "5"),

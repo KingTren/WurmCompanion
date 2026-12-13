@@ -181,9 +181,9 @@ starts; that tile becomes the start (shown with a green marker) and your positio
 start asks you to pick one; you can also type x, y. A **Brush size** selector (1 x 1 by default, 2 x 2, 3 x 3) makes Paint and Erase, and the marking keys (Space, Enter,
 Shift + arrow, Del), change a whole square as one undo step; for 2 x 2 the tile under the cursor is the top-left corner,
 for 3 x 3 it is the centre, and the hover highlight shows the square. [ and ] make the brush smaller or bigger. Setting your
-position, notes and the mine start always use one tile. Keys: arrows or
+position, notes and the mine start always use one tile. An optional, off-by-default checkbox, **Mark wall-break log lines at my position**, lets "The wall will break soon." mark the tile you set as your position as "Wall nearly open" and "The wall breaks!" mark it as an open tunnel. Only that one tile changes; the log has no coordinates, so keep your position on the wall you are mining. Keys: arrows or
 W A S D move one tile, Shift + arrow steps and marks, Space marks with the selected type, Enter marks with the ore your log
-just reported ("You mine some iron ore."), M marks the tile as mined, Ctrl+Z / Ctrl+Y undo and redo. Your log is only used
+just reported ("You mine some iron ore."), M marks the tile as mined, U marks a wall nearly open, Ctrl+Z / Ctrl+Y undo and redo. Your log is only used
 to suggest the ore type; it says nothing about where you are, so the position is always yours to set. Export a mine as a small
 `.cavemap.json` file to share it; Import adds a friend's file as a new mine. You can also load your own map image and line it
 up with two points whose tiles you know.
