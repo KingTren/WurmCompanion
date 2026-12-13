@@ -28,8 +28,8 @@ STARFALL_DAYS = 28
 YEAR_DAYS = 336
 YEAR = YEAR_DAYS * DAY
 HARVEST_DAYS = 28
-CREDIT = ("Harvest calendar: Wurmpedia (Harvest calendar, Wurm Universe); window length after WurmNode "
-          "(wurmnode.com). Harvests can shift by up to 2 Wurm weeks, so dates are approximate")
+CREDIT = ("Crop weeks: Wurmpedia Harvest calendar. The 28-Wurm-day display window follows WurmNode as a planning estimate; "
+          "Wurmpedia says actual harvest timing may vary by about 2 Wurm weeks. Confirm readiness in game")
 
 STARFALLS = ["Diamonds", "Saw", "Digging", "Leaf", "Bear", "Snake", "White Shark", "Fire", "Raven", "Dancer", "Omen",
              "Silence"]
