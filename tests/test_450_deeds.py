@@ -145,4 +145,5 @@ def test_deed_export_help_has_settlement_plan_steps():
         assert "Settlement Plan" in blob and "Export" in blob
         assert "deed.<Deed_Name>.YYYYMMDD.HHMM.MAP" in blob
         assert not re.search(r"C:\\Users\\(?!<you>)", blob) and not re.search(r"[A-Za-z]:\\", blob.replace(r"C:\Users\<you>\wurm", ""))
-    assert r"C:\Users\<you>\wurm" in HOWTO
+    from wurmcompanion.core import paths
+    assert paths.wurm_folder_example() in HOWTO          # C:\Users\<you>\wurm on Windows, ~/wurm on a Mac
