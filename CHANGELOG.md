@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+
+- Failed web fetches (server feeds and area events) are retried after the normal 5 minutes instead of after 1 minute.
+- The "Log source" row moved from the top of the window into Settings, giving the tabs more room.
+- Deliveries: each delivery now has its own "Arrived" and "Not arrived" buttons, so one click marks it.
+
+Thanks to community feedback.
+
 ## 2.0.1
 
 - New icon: an iron shield with a forged, glowing W, a hammer and a quill, on a transparent background. It is used for the
