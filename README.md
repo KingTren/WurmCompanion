@@ -4,6 +4,11 @@ Wurm Companion is a **read-only helper for Wurm Online**. It never sends input t
 press a key, move the mouse or click. It reads your own Wurm log files, the deed plan files the game exports, and public
 web pages (the official server stats and community map data) that you ask it to refresh.
 
+## Download
+
+Get the newest version from the [latest release](https://github.com/KingTren/WurmCompanion/releases/latest): download
+`WurmCompanion.exe` and run it. That link always points to the newest release.
+
 ## Is it safe?
 
 - **It only reads files.** Wurm Companion reads Wurm's own log files and the deed plan text files the game exports. It also
