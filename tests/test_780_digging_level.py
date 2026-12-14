@@ -1,4 +1,4 @@
-"""Lostcat (macOS tester): Digging showed 4.7500 in the app but is 99.716 in game.
+"""Mac tester report: Digging showed 4.7500 in the app but is 99.716 in game.
 
 4.7500 is how a level taken from the skill-log history is shown; the dump would show its own text "99.716".
 An old log line ("... to 4.7500") that is read again by the live reader was dated 'now' and so looked newer
