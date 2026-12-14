@@ -143,7 +143,7 @@ def test_skill_history_is_kept_per_log_folder_and_old_history_carries_over(tmp_p
     hub = ToolsHub(base=str(tmp_path), skill_source=str(tmp_path / "a" / "logs"))
     assert "Mining" in hub.skills.skills                       # carried over from the shared 2.3 file
     hub.set_character("B", str(tmp_path / "b" / "logs"))
-    assert "Mining" in hub.skills.skills                       # also seeded once for another folder
+    assert "Mining" not in hub.skills.skills                   # the shared file is carried over only once
     hub.skills.skills.clear(); hub.skills.file.dirty = True; hub.skills.save(force=True)
     hub.set_character("A", str(tmp_path / "a" / "logs"))
     assert "Mining" in hub.skills.skills

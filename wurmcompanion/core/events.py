@@ -469,7 +469,13 @@ def parse_need(text: str):
     return None
 
 
-SKILL_RE = re.compile(r"^(?P<skill>[\w' -]+?) (?P<change>increased|decreased) by (?P<delta>\d+(?:\.\d+)?) to (?P<value>-?\d+(?:\.\d+)?)$")
+# clients with a locale that uses a decimal comma write "increased by 0,002 to 83,618" (forum, Client Bugs, 2016)
+SKILL_RE = re.compile(r"^(?P<skill>[\w' -]+?) (?P<change>increased|decreased) by (?P<delta>\d+(?:[.,]\d+)?) to (?P<value>-?\d+(?:[.,]\d+)?)$")
+
+
+def skill_number(text: str) -> float:
+    """A skill number from a log line or dump, with '.' or ',' as the decimal separator."""
+    return float(str(text).strip().replace(",", "."))
 
 
 CHAT_RE = re.compile(r"^<([^>]+)>\s?(.*)$")
@@ -494,8 +500,8 @@ def parse_line(raw: str, source: str = "event") -> Optional[Event]:
         if sm:
             gain = sm.group("change") == "increased"
             return Event(Kind.SKILL_GAIN if gain else Kind.SKILL_LOSS, text, source, hms,
-                         {"skill": sm.group("skill"), "delta": float(sm.group("delta")) * (1 if gain else -1),
-                          "value": float(sm.group("value"))})
+                         {"skill": sm.group("skill"), "delta": skill_number(sm.group("delta")) * (1 if gain else -1),
+                          "value": skill_number(sm.group("value"))})
         return Event(Kind.UNKNOWN, text, source, hms)
     if source == "pm":
         sender, msg = parse_chat(text)

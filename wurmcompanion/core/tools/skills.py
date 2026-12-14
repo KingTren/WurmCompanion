@@ -14,33 +14,84 @@ import time
 from pathlib import Path
 from typing import Callable, Deque, Dict, List, Optional, Tuple
 
-from ..events import SKILL_RE, Event, Kind
+from ..events import SKILL_RE, Event, Kind, skill_number
 from .store import JsonFile
 
 MAX_POINTS = 4000                  # per skill on disk / in memory
 _START_RE = re.compile(r"^Logging started (\d{4})-(\d\d)-(\d\d)")
 _LINE_RE = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\s?(.*?)\s*$")
 _DUMP_FILE = re.compile(r"skills\.(\d{8})\.(\d{4})\.txt", re.I)
-_DUMP_ROW = re.compile(r"\s+([^:]+):\s*(-?\d+(?:[.,]\d+)?)(?:\s+-?\d+(?:[.,]\d+)?){0,2}\s*")
+_DUMP_ROW = re.compile(r"\s+([^:]+?)\s*:\s*(-?\d+(?:[.,]\d+)?)(?:\s+(-?\d+(?:[.,]\d+)?))?(?:\s+-?\d+){0,1}\s*")
+_PREMIUM = re.compile(r"\s*Premium:\s*(\w+)", re.I)
+NON_PREMIUM_CAP = 20.0
+
+
+def _num(text):
+    return float(text.replace(",", "."))
+
+
+def _dump_text(path):
+    data = path.read_bytes()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16", "replace")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", "replace")
 
 
 @lru_cache(maxsize=4)
 def _read_dump(path, modified_ns, size):
-    with path.open(encoding="utf-8-sig", errors="replace") as stream:
-        if not stream.readline().startswith("Skills dumped at"):
-            return {}
-        levels = {}
-        for line in stream:
-            row = _DUMP_ROW.fullmatch(line)
-            if row:
-                levels[row[1].strip()] = row[2].replace(",", ".")
-        return levels
+    """{skill: level as text}.  Columns: current level, highest level reached, ...  Without premium the current level
+    is capped at 20 in the dump while the skills window still shows the real level, so for a non-premium character a
+    capped 20 with a higher second column uses the second column (the highest reached; forum, 2019)."""
+    lines = _dump_text(path).splitlines()
+    first = next((ln for ln in lines if ln.strip()), "")
+    if not first.lstrip("\ufeff").startswith("Skills dumped at"):
+        return {}
+    premium = None
+    for ln in lines[:8]:
+        m = _PREMIUM.fullmatch(ln)
+        if m:
+            premium = m.group(1).lower() in ("yes", "true")
+    levels = {}
+    for line in lines:
+        row = _DUMP_ROW.fullmatch(line)
+        if not row:
+            continue
+        name, cur, top = row[1].strip(), row[2], row[3]
+        if premium is False and top is not None and abs(_num(cur) - NON_PREMIUM_CAP) < 1e-9 and _num(top) > NON_PREMIUM_CAP:
+            cur = top
+        levels[name] = cur.replace(",", ".")
+    return levels
+
+
+def _dumps_folder(log_dir):
+    parent = Path(log_dir).parent
+    folder = parent / "dumps"
+    if not folder.is_dir():
+        try:                                   # a case-sensitive disk may spell it differently
+            for child in parent.iterdir():
+                if child.name.lower() == "dumps" and child.is_dir():
+                    return child
+        except OSError:
+            pass
+    return folder
 
 
 def latest_skill_dump(log_dir):
     if log_dir:
-        folder = Path(log_dir).parent / "dumps"
-        for path in sorted(folder.glob("skills.*.txt"), reverse=True):
+        folder = _dumps_folder(log_dir)
+        try:
+            candidates = list(folder.glob("*"))
+        except OSError:
+            candidates = []
+        named = []
+        for path in candidates:
+            match = _DUMP_FILE.fullmatch(path.name)
+            if match and path.is_file():
+                named.append(("".join(match.groups()), path))
+        for _key, path in sorted(named, reverse=True):
             match = _DUMP_FILE.fullmatch(path.name)
             if not match:
                 continue
@@ -172,7 +223,7 @@ class SkillTracker:
                     day += timedelta(days=1)
                 previous = seconds
                 ts = time.mktime((day.year, day.month, day.day, hour, minute, second, 0, 0, -1))
-                found.setdefault(sm.group("skill").strip(), {})[(ts, float(sm.group("value")))] = None
+                found.setdefault(sm.group("skill").strip(), {})[(ts, skill_number(sm.group("value")))] = None
         n = 0
         for name, pts in found.items():
             s = self.skills.setdefault(name, Skill(name))

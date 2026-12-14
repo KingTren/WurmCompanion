@@ -41,11 +41,15 @@ class ToolsHub:
             path = os.path.join(self._data_dir, "skills-" + key + ".json")
             legacy = os.path.join(self._data_dir, "skills.json")
             if not os.path.exists(path) and os.path.exists(legacy):
-                try:                                       # first start after 2.4.0: keep the history from the shared file
-                    import shutil
-                    shutil.copy2(legacy, path)
-                except OSError:
-                    pass
+                marker = legacy + ".migrated"
+                if not os.path.exists(marker):             # first start after 2.4.0: keep the history from the shared file,
+                    try:                                   # once, for the log folder opened first (it cannot say whose it was)
+                        import shutil
+                        shutil.copy2(legacy, path)
+                        with open(marker, "w") as f:
+                            f.write("")
+                    except OSError:
+                        pass
         return SkillTracker(path, self.clock)
 
     def set_character(self, name: str, source: str = ""):
