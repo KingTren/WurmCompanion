@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.2
+
+- New: What's new page. A "What's new" button in the header shows what changed in each version, newest first.
+  After the app updates itself to a new version, the page opens once on its own so you can see what changed. It does not
+  open on a brand-new install. Untick "Show this page automatically after an update" at the bottom of the page to stop it
+  opening by itself (the button still works).
+
 ## 2.4.1
 
 - Skills: fixed levels that could show an old value from the skill log instead of the current level (for example

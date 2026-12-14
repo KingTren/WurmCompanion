@@ -17,6 +17,14 @@ MISSING_TEXT = ("The changelog file could not be found in this copy of Wurm Comp
                 "All release notes are on the project GitHub releases page.")
 
 
+def escape_angle_brackets(md: str) -> str:
+    """Show '<date>'-style placeholders as text: Markdown would otherwise read them as HTML tags and drop them (and
+    whatever follows). Code spans keep their text as written, so they are left alone."""
+    import re
+    parts = re.split("(" + chr(96) + "[^" + chr(96) + "]*" + chr(96) + ")", md)
+    return "".join(p if p.startswith(chr(96)) else p.replace("<", "&lt;").replace(">", "&gt;") for p in parts)
+
+
 class WhatsNewDialog(QDialog):
     def __init__(self, ctl, parent=None, after_update: bool = False, text: Optional[str] = None):
         super().__init__(parent)
@@ -45,7 +53,7 @@ class WhatsNewDialog(QDialog):
         if self.markdown:
             self.view.document().setDefaultStyleSheet(
                 "h1 { font-size: 20px; } h2 { font-size: 17px; margin-top: 14px; } li { margin-bottom: 4px; }")
-            self.view.setMarkdown(self.markdown)
+            self.view.setMarkdown(escape_angle_brackets(self.markdown))
         else:
             self.view.setPlainText(MISSING_TEXT)
         self.view.moveCursor(QTextCursor.Start)

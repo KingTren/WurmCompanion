@@ -74,8 +74,8 @@ def test_dialog_renders_headings_and_bullets(qapp, tmp_path):
     from wurmcompanion.core.gui.whats_new import WhatsNewDialog
     dlg = WhatsNewDialog(_ctl(tmp_path))
     t = dlg.shown_text()
-    assert "2.4.0" in t and "## " not in t and "- New:" not in t
-    assert t.index("2.4.0") < t.index("2.3.1") < t.index("2.0.0")
+    assert "2.4.2" in t and "## " not in t and "- New:" not in t
+    assert t.index("2.4.2") < t.index("2.4.1") < t.index("2.4.0") < t.index("2.3.1") < t.index("2.0.0")
     assert dlg.c_auto.isChecked()
     dlg.deleteLater()
 
