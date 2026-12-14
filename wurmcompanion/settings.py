@@ -43,6 +43,8 @@ class CompanionSettings:
     update_last_check: float = 0.0          # when the last check was made (epoch seconds)
     update_skipped_version: str = ""        # a release tag the user chose "Skip this version" for
     look_version: int = 3                   # 3 = the forge look exists; older files still on an earlier default switch to it once
+    whats_new_seen_version: str = ""        # the version for which the What's new page was last shown / recorded
+    whats_new_auto: bool = True             # open What's new once on its own after the app was updated
 
     @property
     def log_dir(self) -> str:

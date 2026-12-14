@@ -11,6 +11,7 @@ from wurmcompanion import guard
 block_cipher = None
 from PyInstaller.utils.hooks import collect_data_files
 datas = [("wurmcompanion/assets", "wc_assets")]
+datas += [("CHANGELOG.md", ".")]   # CHANGELOG.md, shown on the What's new page
 datas += collect_data_files("certifi")   # cacert.pem for HTTPS (see core/net.py)
 binaries = []
 hidden = ["wurmcompanion.app", "wurmcompanion.window", "wurmcompanion.controller", "wurmcompanion.settings",
@@ -27,7 +28,8 @@ hidden = ["wurmcompanion.app", "wurmcompanion.window", "wurmcompanion.controller
           "wurmcompanion.core.discovery", "wurmcompanion.core.alarm", "wurmcompanion.core.events", "wurmcompanion.core.journal", "wurmcompanion.core.areafeed",
           "wurmcompanion.core.gui.journal_tab",
           "wurmcompanion.core.updater", "wurmcompanion.core.gui.update_dialog",
-          "wurmcompanion.core.net"]
+          "wurmcompanion.core.net",
+          "wurmcompanion.core.changelog", "wurmcompanion.core.gui.whats_new"]
 a = Analysis(
     ["wurmcompanion/__main__.py"],
     pathex=["."],

@@ -423,11 +423,35 @@ class CompanionWindow(QMainWindow):
         b1 = QPushButton("Settings"); b1.clicked.connect(self.open_settings)
         lay.addWidget(b1)
         self.b_settings = b1
+        b2 = QPushButton("What's new"); b2.setToolTip("What changed in each version of Wurm Companion")
+        b2.clicked.connect(self.open_whats_new)
+        lay.insertWidget(lay.indexOf(b1), b2)
+        self.b_whats_new = b2
         self._header_ready = True
         return h
 
     def open_settings(self):
         SettingsDialog(self.ctl, self).exec()
+
+    def open_whats_new(self, after_update: bool = False):
+        from wurmcompanion.core.gui.whats_new import WhatsNewDialog
+        dlg = WhatsNewDialog(self.ctl, self, after_update=after_update)
+        self.whats_new_dialog = dlg
+        dlg.exec()
+        return dlg
+
+    def whats_new_on_start(self, settings_existed: bool) -> str:
+        """Once per new version: open What's new after an update (not on a brand-new install), then remember this version."""
+        from wurmcompanion.core import changelog
+        s = self.ctl.settings
+        action = changelog.startup_action(settings_existed, getattr(s, "whats_new_seen_version", ""),
+                                          bool(getattr(s, "whats_new_auto", True)))
+        if action in ("show", "record"):
+            s.whats_new_seen_version = __version__
+            self.ctl.save()
+        if action == "show":
+            self.open_whats_new(after_update=True)
+        return action
 
     def _badge_font(self, lab, px: int):
         """QSS font-size does not reach sizeHint / fontMetrics before polish; the font is set here (DPI scaled) so metrics and painting agree."""

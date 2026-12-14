@@ -191,6 +191,13 @@ def _start_update_housekeeping(win) -> None:
     QTimer.singleShot(4000, win.updates.check_on_launch)
 
 
+def _whats_new_on_start(win, settings_existed: bool) -> None:
+    try:
+        win.whats_new_on_start(settings_existed)
+    except Exception:
+        pass
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="wurmcompanion")
     ap.add_argument("--tab", default="", choices=["", "info", "map", "cave", "deed", "tools", "journal"], help="open this tab at start")
@@ -234,6 +241,7 @@ def main(argv=None) -> int:
         if not _claim_instance(app, profile, _just_updated(args)):
             return 0
     sf = args.settings_file or settings_path()
+    settings_existed = os.path.isfile(sf)
     settings = CompanionSettings.load(sf)
     theme.apply(app, settings.ui_theme or "forge")
     if not args.screenshot and not (settings.wurm_dir and settings.character):
@@ -266,6 +274,8 @@ def main(argv=None) -> int:
                     FirstRunDialog(ctl, win).exec()
                 except Exception:
                     pass
+    if not args.screenshot:
+        QTimer.singleShot(800, lambda: _whats_new_on_start(win, settings_existed))
     ctl.start_services()
     if not args.screenshot:
         _start_update_housekeeping(win)
