@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.1
+
+- Skills: fixed levels that could show an old value from the skill log instead of the current level (for example
+  Digging shown as 4.7500 when it is 99.716). When the skill log was read again from its start, older lines were
+  dated with the current time and looked newer than your skill dump. Lines now keep their real date, and history
+  saved with a wrong date is repaired when the logs are read.
+- Skills: skill log lines and dumps that use a decimal comma (for example "increased by 0,002 to 83,618") are read.
+- Skills: in a dump from a character without premium, a level capped at 20 in the first column uses the real level
+  from the second column.
+- Skills: the dumps folder is found whatever its capitalisation, the newest dump is chosen by the date in its file
+  name, and a second dump saved in the same minute (skills.<date>.<time>_1.txt) is recognised as the newest.
+- Skills: the old shared skill history is carried over only once, so another character's history is not copied in.
+
 ## 2.4.0
 
 - New: My deeds on the Map tab. Mark your own deed tokens on top of the community map (Mark deed…, or right-click), per

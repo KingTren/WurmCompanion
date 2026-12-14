@@ -7,8 +7,11 @@ file-system notifications are unreliable on Windows).
 """
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import glob
 import os
+import re
 import threading
 import time
 from typing import Callable, Dict, Optional
@@ -24,6 +27,43 @@ class _Follow:
         self.source = source
         self.pos = 0 if from_start else os.path.getsize(path)
         self.buf = b""
+        self.day = None                    # skills logs: date from the last 'Logging started' line, plus midnight rollovers
+        self.previous = None
+        if source == "skills" and self.pos:
+            self._scan_dates_before(self.pos)
+
+
+    _START = re.compile(r"^Logging started (\d{4})-(\d\d)-(\d\d)")
+    _HMS = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]")
+
+    def _note_date(self, raw: str):
+        """Follow the date of a skills-log line: 'Logging started YYYY-MM-DD', and a clock that jumps back past midnight."""
+        raw = raw.lstrip("\ufeff")
+        m = self._START.match(raw)
+        if m:
+            try:
+                self.day = date(*(int(v) for v in m.groups()))
+            except ValueError:
+                self.day = None
+            self.previous = None
+            return
+        m = self._HMS.match(raw)
+        if not m or self.day is None:
+            return
+        seconds = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+        if self.previous is not None and seconds < self.previous - 3600:
+            self.day += timedelta(days=1)
+        self.previous = seconds
+
+    def _scan_dates_before(self, pos: int):
+        """Starting at the end of an existing file: learn the date from the lines before the start position."""
+        try:
+            with open(self.path, "rb") as f:
+                head = f.read(pos)
+        except OSError:
+            return
+        for ln in head.split(b"\n"):
+            self._note_date(ln.decode("utf-8", "replace"))
 
     def read_new(self):
         try:
@@ -33,6 +73,8 @@ class _Follow:
         if size < self.pos:           # truncated / rotated in place
             self.pos = 0
             self.buf = b""
+            self.day = None
+            self.previous = None
         if size == self.pos:
             return []
         with open(self.path, "rb") as f:
@@ -43,8 +85,13 @@ class _Follow:
         *lines, self.buf = data.split(b"\n")
         out = []
         for ln in lines:
-            ev = parse_line(ln.decode("utf-8", "replace"), self.source)
+            raw = ln.decode("utf-8", "replace")
+            if self.source == "skills":
+                self._note_date(raw)
+            ev = parse_line(raw, self.source)
             if ev:
+                if self.source == "skills" and self.day is not None:
+                    ev.data["day"] = self.day.isoformat()
                 if self.source == "pm":                    # the conversation partner = the file name: PM__<Name>.<yyyy-mm>.txt
                     ev.data["partner"] = os.path.basename(self.path)[4:].rsplit(".", 2)[0]
                 out.append(ev)

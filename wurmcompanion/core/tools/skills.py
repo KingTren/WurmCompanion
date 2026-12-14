@@ -20,7 +20,7 @@ from .store import JsonFile
 MAX_POINTS = 4000                  # per skill on disk / in memory
 _START_RE = re.compile(r"^Logging started (\d{4})-(\d\d)-(\d\d)")
 _LINE_RE = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\s?(.*?)\s*$")
-_DUMP_FILE = re.compile(r"skills\.(\d{8})\.(\d{4})\.txt", re.I)
+_DUMP_FILE = re.compile(r"skills\.(\d{8})\.(\d{4})(?:_(\d+))?\.txt", re.I)
 _DUMP_ROW = re.compile(r"\s+([^:]+?)\s*:\s*(-?\d+(?:[.,]\d+)?)(?:\s+(-?\d+(?:[.,]\d+)?))?(?:\s+-?\d+){0,1}\s*")
 _PREMIUM = re.compile(r"\s*Premium:\s*(\w+)", re.I)
 NON_PREMIUM_CAP = 20.0
@@ -90,13 +90,14 @@ def latest_skill_dump(log_dir):
         for path in candidates:
             match = _DUMP_FILE.fullmatch(path.name)
             if match and path.is_file():
-                named.append(("".join(match.groups()), path))
+                # a second dump in the same minute is named skills.<date>.<time>_1.txt, _2 ... and is newer
+                named.append(((match.group(1) + match.group(2), int(match.group(3) or 0)), path))
         for _key, path in sorted(named, reverse=True):
             match = _DUMP_FILE.fullmatch(path.name)
             if not match:
                 continue
             try:
-                minute = datetime.strptime("".join(match.groups()), "%Y%m%d%H%M").timestamp()
+                minute = datetime.strptime(match.group(1) + match.group(2), "%Y%m%d%H%M").timestamp()
                 stat = path.stat()
                 stamp = stat.st_mtime if minute <= stat.st_mtime < minute + 60 else minute
                 levels = _read_dump(path, stat.st_mtime_ns, stat.st_size)
@@ -182,10 +183,20 @@ class SkillTracker:
         return ok
 
     def _stamp_of(self, ev: Event) -> float:
-        """The line's own [hh:mm:ss] on today's date (so live points and back-filled points are identical)."""
+        """The line's own [hh:mm:ss] on its date (so live points and back-filled points are identical).
+
+        The log reader passes the line's date (from the file's 'Logging started' lines).  An older line that is read
+        again (the file re-read from its start) therefore keeps its real date and cannot look newer than a skill dump."""
         now = self.clock()
         if not ev.hms:
             return now
+        day = (ev.data or {}).get("day")
+        if day:
+            try:
+                d = date.fromisoformat(day)
+                return float(time.mktime((d.year, d.month, d.day, ev.hms[0], ev.hms[1], ev.hms[2], 0, 0, -1)))
+            except (ValueError, OverflowError):
+                pass
         lt = time.localtime(now)
         ts = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, ev.hms[0], ev.hms[1], ev.hms[2], 0, 0, -1))
         if ts > now + 120:                  # line from before midnight read just after it
@@ -228,8 +239,9 @@ class SkillTracker:
         for name, pts in found.items():
             s = self.skills.setdefault(name, Skill(name))
             have = set(s.points)
-            merged = sorted([point for point in s.points if point not in pts] + list(pts),
-                            key=lambda point: point[0])[-MAX_POINTS:]
+            # The log files are the source: a stored point that is not in them was stamped wrongly by an earlier
+            # version (an old line read again and dated 'now'), so it is dropped.
+            merged = sorted(pts, key=lambda point: point[0])[-MAX_POINTS:]
             if merged != list(s.points):
                 n += len(set(merged) - have)
                 s.points.clear(); s.points.extend(merged)
