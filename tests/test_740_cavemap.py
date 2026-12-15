@@ -351,6 +351,14 @@ def _png(color):
 
 
 
+def _lm_after(path, seconds=3600.0):
+    """An HTTP Last-Modified later than the cached copy and the current time, so the test does not depend
+    on the date (a fixed date stops being 'newer' once the real clock passes it)."""
+    from email.utils import formatdate
+    # faketime moves the clock but not file modification times, so also stay ahead of the clock itself
+    return formatdate(max(os.path.getmtime(path), time.time()) + seconds, usegmt=True)
+
+
 def _cached(tmp_path, server="Cadence", kind="terrain"):
     st = cm.ProjectStore(str(tmp_path / "cave"))
     p = st.download_surface(server, kind, fetch=lambda u: PNG_A)
@@ -396,7 +404,7 @@ def test_refresh_changed_replaces_atomically(tmp_path):
 def test_refresh_changed_without_validators_uses_head_then_get(tmp_path):
     st, p = _cached(tmp_path, "Chaos")
     clock = [time.time() + 30 * DAY]
-    host = FakeHost(body=PNG_B, lm="Tue, 15 Dec 2026 09:00:00 GMT")
+    host = FakeHost(body=PNG_B, lm=_lm_after(p))
     rf = cm.SurfaceRefresh(st, request=host, now=lambda: clock[0])
     res = rf.check("Chaos", "terrain")
     assert res["result"] == "updated" and [c[1] for c in host.calls] == ["HEAD", "GET"]
@@ -447,7 +455,7 @@ def test_refresh_copies_the_map_tab_image_instead_of_replacing_it(tmp_path, monk
     old = time.time() - 10 * DAY
     os.utime(site, (old, old))
     st = cm.ProjectStore(str(tmp_path / "cave2"))
-    host = FakeHost(body=PNG_B, lm="Tue, 15 Dec 2026 09:00:00 GMT")
+    host = FakeHost(body=PNG_B, lm=_lm_after(site))
     rf = cm.SurfaceRefresh(st, request=host, now=time.time)
     assert rf.check("Cadence", "terrain", shown=site)["result"] == "updated"
     assert open(site, "rb").read() == PNG_A                                  # the Map tab's file is untouched
@@ -461,7 +469,7 @@ def test_tab_check_now_swaps_in_the_new_map(tmp_path, app):
     assert t.surface.loaded
     pieces = t._pieces_dir(p)
     assert os.path.isdir(pieces)
-    t.refresher.request = FakeHost(body=PNG_B, lm="Tue, 15 Dec 2026 09:00:00 GMT")
+    t.refresher.request = FakeHost(body=PNG_B, lm=_lm_after(p))
     t.check_map_now()
     end = time.time() + 10
     while t._checking and time.time() < end:
