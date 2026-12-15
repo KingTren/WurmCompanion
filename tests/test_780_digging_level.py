@@ -31,11 +31,15 @@ def _setup(tmp_path, dump_names=("skills",)):
     logs = root / "players" / "Tester" / "logs"
     dumps = root / "players" / "Tester" / "dumps"
     logs.mkdir(parents=True); dumps.mkdir(parents=True)
+    # Each line gets the date of the moment it was written, so the fixture stays consistent at any time of day
+    # (just after midnight, "30 minutes ago" is still yesterday and must not be filed under today's date).
     old = time.localtime(time.time() - 3 * 86400)
+    recent = time.localtime(time.time() - 1800)
     lines = ["Logging started %s" % time.strftime("%Y-%m-%d", old),
-             "[%s] Digging increased by 0.0120 to 4.7500" % time.strftime("%H:%M:%S", old),
-             "Logging started %s" % time.strftime("%Y-%m-%d"),
-             "[%s] Digging increased by 0.0100 to 99.7000" % time.strftime("%H:%M:%S", time.localtime(time.time() - 1800))]
+             "[%s] Digging increased by 0.0120 to 4.7500" % time.strftime("%H:%M:%S", old)]
+    if time.strftime("%Y-%m-%d", recent) != time.strftime("%Y-%m-%d", old):
+        lines.append("Logging started %s" % time.strftime("%Y-%m-%d", recent))
+    lines.append("[%s] Digging increased by 0.0100 to 99.7000" % time.strftime("%H:%M:%S", recent))
     (logs / time.strftime("_Skills.%Y-%m.txt")).write_text("\n".join(lines) + "\n", encoding="utf-8")
     stamp = time.strftime("skills.%Y%m%d.%H%M", time.localtime(time.time() - 600))
     for n in dump_names:
@@ -94,7 +98,7 @@ def test_digging_99_716_does_not_become_4_75_when_the_log_is_read_again(tmp_path
     tail._first_scan = False                                   # file read from its beginning after start
     tail.poll_once()
     assert [e.data.get("day") for e in got] == [time.strftime("%Y-%m-%d", time.localtime(time.time() - 3 * 86400)),
-                                               time.strftime("%Y-%m-%d")]
+                                               time.strftime("%Y-%m-%d", time.localtime(time.time() - 1800))]
     for ev in got:
         c.tools.feed(ev)
     rows = _rows(c, SkillsPage)
@@ -138,3 +142,20 @@ def test_second_dump_in_the_same_minute_is_the_newest(tmp_path, app):
     logs = _setup(tmp_path / "only", dump_names=("_1",))
     c, SkillsPage = _controller(logs, tmp_path / "only" / "data")
     assert _rows(c, SkillsPage)["Digging"] == ("99.716", "Skill dump")
+
+
+def test_lines_after_midnight_are_dated_the_next_day(tmp_path):
+    """A session that runs past midnight: lines after the clock jumps back belong to the next day, whenever it is read."""
+    logs = tmp_path / "logs"; logs.mkdir()
+    name = time.strftime("_Skills.%Y-%m.txt")
+    yesterday = time.localtime(time.time() - 86400)
+    (logs / name).write_text("Logging started %s\n[23:50:00] Digging increased by 0.0100 to 50.0000\n"
+                             % time.strftime("%Y-%m-%d", yesterday), encoding="utf-8")
+    got = []
+    tail = LogTailer(str(logs), got.append)
+    tail._first_scan = False
+    tail.poll_once()
+    with open(logs / name, "a", encoding="utf-8") as f:
+        f.write("[00:05:00] Digging increased by 0.0100 to 50.0100\n")
+    tail.poll_once()
+    assert [e.data.get("day") for e in got] == [time.strftime("%Y-%m-%d", yesterday), time.strftime("%Y-%m-%d")]
