@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.0
+
+- New: My deed plan on the Map tab. Your newest deed plan export (deed.<name>.<date>.<time>.MAP, found in the Wurm folder
+  and its sub folders) is drawn on top of the community map in its real place: the plan's ground, its walls when zoomed in,
+  and the deed area as an outline with a light fill, so the map shows your deed as it is now. Line it up once with
+  **Line up...**: click your deed token on the plan (it is picked for you when the export has the token), then paste a
+  community map link (https://cadence.yaga.host/#x,y), type x, y, or press "Click it on the map" and click the token's tile.
+  The line-up is saved; a newer export of the same deed is picked up on its own and placed by its token, so the overlay stays
+  right when the deed grows. **File...** chooses another export, **Go to deed** zooms to it, **Open in Yaga** opens the
+  community map at the token, and the Nudge buttons move the overlay one tile. Right-click a tile > "My deed token is on this
+  tile" lines it up from the map. Layer key E. Nothing new is downloaded: the base map is the community map you already
+  refresh with "Refresh map data".
+
 ## 2.4.2
 
 - New: What's new page. A "What's new" button in the header shows what changed in each version, newest first.
