@@ -15,8 +15,8 @@ import threading
 import time
 from typing import Dict, List, Optional, Tuple
 
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QKeySequence, QPainter, QPainterPath, QPen,
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import (QBrush, QColor, QDesktopServices, QFont, QFontMetricsF, QImage, QKeySequence, QPainter, QPainterPath, QPen,
                            QPixmap, QPolygonF)
 from PySide6.QtWidgets import (QProgressBar, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QFrame, QGraphicsItem, QLayout, QGraphicsPathItem, QGraphicsPixmapItem, QGraphicsRectItem,
@@ -28,12 +28,14 @@ from .. import net
 from .. import paths as _paths
 from ..events import Event, Kind, range_pole_offset
 from ..worldmap import basemap
+from ..worldmap import deedoverlay as dov
 from ..worldmap.coords import source_pages, DEFAULT_SERVER, SERVERS, ServerSpec, clamp_zoom, format_xy, grid_label, parse_xy
 from ..worldmap.nodes import FileNodeProvider, LogOreProvider, Node, NodeProvider, ore_color, registered_providers
 from ..worldmap.stamp import Stamper
 from ..worldmap.pins import CATEGORIES, CATEGORY_COLORS, Pin, PinStore
 from ..worldmap.sheet import MapData, attribution
 from ..worldmap.store import MapCache
+from ..deedplan import ground_color as dp_ground_color, load_file as dp_load_file, parse_filename as dp_parse_name
 
 BG = "#3a4373"
 HIGHWAY = QColor(247, 158, 43)
@@ -42,6 +44,9 @@ CANAL = QColor("#1076DE")
 TUNNEL = QColor("#CC2222")
 DEED_FILL = QColor(255, 255, 0, 153)
 DEED_STROKE = QColor(0, 0, 0, 204)
+PLAN_STROKE = QColor("#50e1c9")
+PLAN_FILL = QColor(80, 225, 201, 46)
+PLAN_WALL = QColor(60, 40, 25, 230)
 MARKET_STROKE = QColor(255, 0, 252)
 GRID = QColor(255, 255, 255, 128)
 TOWER_TEXT = QColor("#ffff00")
@@ -49,7 +54,7 @@ MISSION = QColor("#00fcff")
 POI_TEXT = QColor("#DDD623")
 
 # layer key -> (label, shortcut letter, default on)
-LAYERS = [("deeds", "Deeds", "D", True), ("my_deeds", "My deeds", "M", True),
+LAYERS = [("deeds", "Deeds", "D", True), ("my_deeds", "My deeds", "M", True), ("deed_plan", "My deed plan", "E", True),
           ("highways", "Highways", "H", True), ("bridges", "Bridges", "B", True),
           ("tunnels", "Tunnels", "T", True), ("resources", "Resources", "R", False), ("specials", "Special places", "S", False),
           ("grid", "Grid", "G", False), ("pins", "My pins", "P", True), ("ore", "Ore (from my log)", "O", True),
@@ -458,6 +463,8 @@ class MapTab(QWidget):
     """The Map tab.  ``cache_dir`` overrides the WurmCompanion data folder's map folder (tests); ``ctl`` (Controller) feeds log events."""
 
     AUTO_DOWNLOAD = True           # first time the tab is shown with nothing downloaded: start the download (tests switch it off)
+    DP_RESCAN_S = 30.0                                      # look for a new deed plan export this often (Map tab shown)
+    DP_WALL_ZOOM = 1.5
     LOD = {"deed_label": 0.42, "special_label": 1.1, "resource_label": 0.25, "segment_label": 1.6}
 
     def __init__(self, ctl=None, spec: Optional[ServerSpec] = None, cache_dir: str = "", load_base: bool = True,
@@ -489,6 +496,14 @@ class MapTab(QWidget):
 
         self.pins = PinStore(self.cache.path("pins"))
         self.personal_deeds = None
+        self.overlay = dov.AlignmentStore(os.path.join(self.cache.dir, "deed-overlay.json"))
+        self.dp_plan = None                                             # the deed plan export laid over the map
+        self.dp_placement: Optional[dov.Placement] = None
+        self.dp_files: List = []
+        self.dp_error = ""
+        self._dp_pick: Optional[Tuple[int, int]] = None                # plan token tile waiting for a click on the map
+        self._dp_seen: Optional[Tuple[str, float]] = None
+        self._dp_scan_at = 0.0
         self.log_ore = LogOreProvider(self.cache.path("ore"), here=lambda: self.here, server=lambda: self.spec.name)
         self.log_ore.mined_enabled = lambda: bool(getattr(getattr(ctl, "settings", None), "map_mined_ore", True))
         self.imported = FileNodeProvider(self.cache.path("nodes"))      # backed by the node contract (worldmap.nodedb)
@@ -522,6 +537,7 @@ class MapTab(QWidget):
             ctl.log_source_listeners.append(self._load_personal_deeds)
         self._restore_view_state()
         self.reload_data()
+        self.dp_rescan()
         if load_base:
             self.load_base(self.map_type)
         self._sel_item = IconItem("target", size=16); self._sel_item.setZValue(50); self._sel_item.setVisible(False)
@@ -592,6 +608,7 @@ class MapTab(QWidget):
         self.disbanded_list.itemClicked.connect(self._disbanded_clicked)
         ll.addWidget(self.disbanded_list)
         sv.addWidget(self._section("Layers", lf))
+        sv.addWidget(self._section("My deed plan", self._build_deed_plan_panel()))
 
         lo = QFrame(); lol = QVBoxLayout(lo); lol.setContentsMargins(8, 6, 8, 6); lol.setSpacing(2)
         self.loc_edit = QLineEdit("Click to select"); self.loc_edit.setReadOnly(False)
@@ -725,6 +742,8 @@ class MapTab(QWidget):
         self.deed_tracker = DeedTracker(self.cache.path("deeds"), server=self.spec.name, nodedb=self.nodedb)
         self.reload_data()
         self.load_base(self.map_type)
+        self.dp_cancel_pick()
+        self._dp_redraw()
         for item, pos, show in ((self._sel_item, self.selected, True), (self._here_item, self.here, True)):
             item.setVisible(bool(pos))
         if self.here:
@@ -1230,6 +1249,12 @@ class MapTab(QWidget):
             self.tool_status.setText("Click the map where you stand first, then press I.")
 
     def _on_click(self, x: float, y: float):
+        if self._dp_pick is not None:
+            if 0 <= x < self.spec.size and 0 <= y < self.spec.size:
+                tile = self._dp_pick
+                self.dp_cancel_pick()
+                self.set_deed_alignment(tile, (int(math.floor(x)), int(math.floor(y))))
+            return
         if 0 <= x < self.spec.size and 0 <= y < self.spec.size:
             self.select_location(x, y)
             self.save_view_state()
@@ -1281,6 +1306,9 @@ class MapTab(QWidget):
         menu.addAction("I'm here (I)", lambda: self.set_here(tx, ty))
         menu.addAction("Stamp this tile (X) - next prospect / analyse goes here", lambda: self.stamp_arm((tx, ty)))
         menu.addAction("Range pole is on this tile", lambda: self.set_pole(tx, ty))
+        tok = self.dp_token_tile()
+        if self.dp_plan is not None and tok is not None:
+            menu.addAction("My deed token is on this tile (line up my deed plan)", lambda: self.set_deed_alignment(tok, (tx, ty)))
         menu.addAction("Copy coordinates", lambda: _copy("%d, %d" % (tx, ty)))
         menu.exec(gpos)
 
@@ -1289,6 +1317,8 @@ class MapTab(QWidget):
             self.stamp_undo(); return True
         if e.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier):
             return False
+        if e.key() == Qt.Key_Escape and self._dp_pick is not None:
+            self.dp_cancel_pick(); return True
         t = e.text().upper()
         if t in LAYER_KEYS:
             cb = self.layer_checks[LAYER_KEYS[t]]; cb.setChecked(not cb.isChecked()); return True
@@ -1311,6 +1341,294 @@ class MapTab(QWidget):
     def keyPressEvent(self, e):
         if not self.handle_key(e):
             super().keyPressEvent(e)
+
+    # ------------------------------------------------------------------ my deed plan (deed plan export over the map)
+    def _build_deed_plan_panel(self) -> QWidget:
+        f = QFrame(); v = QVBoxLayout(f); v.setContentsMargins(8, 6, 8, 6); v.setSpacing(4)
+        self.dp_status = QLabel("No deed plan export found"); self.dp_status.setWordWrap(True)
+        v.addWidget(self.dp_status)
+        r1 = QHBoxLayout(); r1.setSpacing(4)
+        self.b_dp_align = QPushButton("Line up..."); self.b_dp_align.setToolTip("Pick the deed token on your plan and say where it is on the map")
+        self.b_dp_align.clicked.connect(self.deed_plan_dialog)
+        self.b_dp_file = QPushButton("File..."); self.b_dp_file.setToolTip("Choose which deed plan export to show")
+        self.b_dp_file.clicked.connect(self._dp_file_menu)
+        r1.addWidget(self.b_dp_align); r1.addWidget(self.b_dp_file); v.addLayout(r1)
+        r2 = QHBoxLayout(); r2.setSpacing(4)
+        self.b_dp_goto = QPushButton("Go to deed"); self.b_dp_goto.clicked.connect(self.dp_goto)
+        self.b_dp_yaga = QPushButton("Open in Yaga"); self.b_dp_yaga.setToolTip("Open the community map in your browser at the token")
+        self.b_dp_yaga.clicked.connect(self.dp_open_yaga)
+        r2.addWidget(self.b_dp_goto); r2.addWidget(self.b_dp_yaga); v.addLayout(r2)
+        r3 = QHBoxLayout(); r3.setSpacing(2)
+        nl = QLabel("Nudge"); r3.addWidget(nl); r3.addStretch(1)
+        self.dp_nudge_btns = []
+        for txt, dx, dy, tip in (("W", -1, 0, "west"), ("N", 0, -1, "north"), ("S", 0, 1, "south"), ("E", 1, 0, "east")):
+            b = QPushButton(txt); b.setFixedWidth(26); b.setToolTip("Move the overlay one tile %s" % tip)
+            b.clicked.connect(lambda _c=False, a=dx, c=dy: self.dp_nudge(a, c))
+            r3.addWidget(b); self.dp_nudge_btns.append(b)
+        v.addLayout(r3)
+        return f
+
+    def _dp_folder(self) -> str:
+        f = getattr(self.ctl, "wurm_folder", None)
+        try:
+            return f() if callable(f) else ""
+        except Exception:
+            return ""
+
+    def _dp_choose(self) -> str:
+        """The export to show: the newest export of the deed chosen by hand, else of a deed already lined up, else the newest."""
+        files = self.dp_files
+        chosen = self.overlay.file
+        if chosen and os.path.isfile(chosen):
+            name, _st = dp_parse_name(chosen)
+            newer = dov.newest_for(files, name) if name else None
+            try:
+                chosen_stamp = dp_parse_name(chosen)[1] or os.path.getmtime(chosen)
+            except OSError:
+                chosen_stamp = 0.0
+            return newer.path if newer is not None and newer.stamp > chosen_stamp else chosen
+        lined = [f for f in files if self.overlay.get(f.name) is not None]
+        pick = (lined or files or [None])[0]
+        return pick.path if pick is not None else ""
+
+    def dp_rescan(self, force: bool = False):
+        """Look for deed plan exports (also in sub folders) and show the right one; cheap when nothing changed."""
+        self._dp_scan_at = time.time()
+        try:
+            self.dp_files = dov.find_exports(self._dp_folder())
+        except Exception:
+            self.dp_files = []
+        path = self._dp_choose()
+        try:
+            mt = os.path.getmtime(path) if path else 0.0
+        except OSError:
+            mt = 0.0
+        if force or (path, mt) != self._dp_seen:
+            self._dp_seen = (path, mt)
+            self.dp_load(path)
+
+    def dp_load(self, path: str) -> bool:
+        self.dp_error = ""
+        if not path:
+            self.dp_plan = None
+        else:
+            try:
+                self.dp_plan = dp_load_file(path)
+            except Exception as ex:
+                self.dp_plan = None
+                self.dp_error = "Could not read %s: %s" % (os.path.basename(path), ex)
+        self._dp_redraw()
+        return self.dp_plan is not None
+
+    def dp_alignment(self) -> Optional["dov.Alignment"]:
+        if self.dp_plan is None:
+            return None
+        a = self.overlay.get(self.dp_plan.name or os.path.basename(self.dp_plan.path))
+        return a if a is not None and a.server == self.spec.name else None
+
+    def dp_token_tile(self) -> Optional[Tuple[int, int]]:
+        """The plan tile of the token: the one in the current placement, else the single token found in the export."""
+        if self.dp_placement is not None:
+            a = self.dp_placement.alignment
+            return (a.plan_x, a.plan_y)
+        toks = dov.token_tiles(self.dp_plan) if self.dp_plan is not None else []
+        return toks[0] if len(toks) == 1 else None
+
+    def _dp_name(self) -> str:
+        return (self.dp_plan.name or os.path.basename(self.dp_plan.path)) if self.dp_plan is not None else ""
+
+    def _dp_redraw(self):
+        self._clear("deed_plan")
+        plan = self.dp_plan
+        al = self.dp_alignment()
+        self.dp_placement = dov.place(plan, al) if plan is not None and al is not None else None
+        has = self.dp_placement is not None
+        for b in (self.b_dp_goto, self.b_dp_yaga, *self.dp_nudge_btns):
+            b.setEnabled(has)
+        self.b_dp_align.setEnabled(plan is not None)
+        if plan is None:
+            self.dp_status.setText(self.dp_error or "No deed plan export found. Export your deed plan in the game "
+                                   "(it is saved as deed.<name>.<date>.MAP in the Wurm folder), or choose one with File...")
+            return
+        fname = os.path.basename(plan.path)
+        if not has:
+            other = self.overlay.get(self._dp_name())
+            why = (" (lined up on %s; switch the server to see it)" % other.server) if other is not None else ""
+            self.dp_status.setText("%s\nNot lined up yet%s. Press Line up... to place it on the map." % (fname, why))
+            return
+        pl = self.dp_placement
+        a = pl.alignment
+        try:
+            self._dp_draw(plan, pl)
+        except Exception as ex:                        # a drawing problem must never take the Map tab down
+            self.dp_status.setText("%s\nCould not draw the plan: %s" % (fname, ex))
+            return
+        w, n, e, s = pl.deed_tiles(plan)
+        txt = "%s\nToken at %s\nDeed x %d-%d, y %d-%d" % (fname, format_xy(a.world_x, a.world_y), w, e, n, s)
+        if pl.note:
+            txt += "\n" + pl.note
+        self.dp_status.setText(txt)
+
+    def _dp_draw(self, plan, pl: "dov.Placement"):
+        a = pl.alignment
+        x0, y0, x1, y1 = plan.bounds()
+        w, h = x1 - x0 + 1, y1 - y0 + 1
+        img = QImage(w, h, QImage.Format_ARGB32)
+        img.fill(Qt.transparent)
+        cols: Dict[str, Optional[QColor]] = {}
+        for (x, y), t in plan.tiles.items():
+            if t.ground not in cols:
+                c = dp_ground_color(t.ground)
+                cols[t.ground] = QColor(c) if c else None
+            c = cols[t.ground]
+            if c is not None:
+                img.setPixelColor(x - x0, y1 - y, c)
+        left, top, _w, _h = pl.export_rect(plan)
+        ground = QGraphicsPixmapItem(QPixmap.fromImage(img))
+        ground.setTransformationMode(Qt.FastTransformation)
+        ground.setShapeMode(QGraphicsPixmapItem.BoundingRectShape)
+        ground.setOffset(0, 0); ground.setPos(left, top); ground.setOpacity(0.8)
+        ground.setToolTip("Your deed plan export (%s)" % os.path.basename(plan.path))
+        self._add("deed_plan", ground, z=6)
+        walls = QPainterPath()
+        for (x, y), t in plan.tiles.items():
+            for lv in t.levels:
+                for _e in lv.hwalls:
+                    walls.moveTo(QPointF(*a.corner_to_scene(x, y))); walls.lineTo(QPointF(*a.corner_to_scene(x + 1, y)))
+                for _e in lv.vwalls:
+                    walls.moveTo(QPointF(*a.corner_to_scene(x, y))); walls.lineTo(QPointF(*a.corner_to_scene(x, y + 1)))
+        if not walls.isEmpty():
+            wi = QGraphicsPathItem(walls); wi.setPen(QPen(PLAN_WALL, 0.22, Qt.SolidLine, Qt.FlatCap))
+            self._add("deed_plan", wi, self.DP_WALL_ZOOM, z=7)
+        l, t, rw, rh = pl.deed_rect(plan)
+        rect = QGraphicsRectItem(QRectF(l, t, rw, rh))
+        pen = QPen(PLAN_STROKE, 2.5); pen.setCosmetic(True)
+        rect.setPen(pen); rect.setBrush(PLAN_FILL)
+        tip = "%s (my deed plan)\nToken %s" % (plan.display_name, format_xy(a.world_x, a.world_y))
+        rect.setToolTip(tip)
+        self._add("deed_plan", rect, z=8)
+        icon = IconItem("my_deed", size=16, tooltip=tip)
+        self._add("deed_plan", _at(icon, a.world_x + .5, a.world_y + .5), z=44)
+        label = LabelItem(plan.display_name, QColor("#fff"), QColor(0, 0, 0, 150), 8.5, "above", gap=8)
+        label.setToolTip(tip)
+        self._add("deed_plan", _at(label, a.world_x + .5, a.world_y + .5), .3, z=45)
+
+    def deed_plan_dialog(self):
+        if self.dp_plan is None:
+            return
+        from .deed_align import DeedAlignDialog, PICK_ON_MAP
+        al = self.dp_alignment()
+        start = self.dp_token_tile()
+        world = (al.world_x, al.world_y) if al is not None else None
+        dlg = DeedAlignDialog(self.dp_plan, self.spec.name, self.spec.size, token=start, world=world, parent=self)
+        r = self.ask(dlg) if self.ask else dlg.exec()
+        if r == PICK_ON_MAP and dlg.token is not None:
+            self.start_map_pick(dlg.token)
+        elif r == QDialog.Accepted and dlg.token is not None and dlg.world is not None:
+            self.set_deed_alignment(dlg.token, dlg.world)
+
+    def start_map_pick(self, plan_tile: Tuple[int, int]):
+        self._dp_pick = (int(plan_tile[0]), int(plan_tile[1]))
+        self.view.viewport().setCursor(Qt.CrossCursor)
+        self.dp_status.setText("Click your deed token's tile on the map (Esc cancels).")
+        self.view.setFocus()
+
+    def dp_cancel_pick(self):
+        if self._dp_pick is None:
+            return
+        self._dp_pick = None
+        self.view.viewport().unsetCursor()
+        self._dp_redraw()
+
+    def set_deed_alignment(self, plan_tile: Tuple[int, int], world: Tuple[int, int]) -> bool:
+        if self.dp_plan is None:
+            return False
+        a = dov.Alignment(server=self.spec.name, world_x=int(world[0]), world_y=int(world[1]),
+                          plan_x=int(plan_tile[0]), plan_y=int(plan_tile[1]))
+        try:
+            self.overlay.set(self._dp_name(), a)
+        except OSError as ex:
+            self.overlay.load()
+            self.dp_status.setText("Could not save the line-up: %s" % ex)
+            return False
+        self.layer_checks["deed_plan"].setChecked(True)
+        self._dp_redraw()
+        self.select_location(a.world_x, a.world_y)
+        self.dp_goto()
+        return True
+
+    def dp_nudge(self, dx: int, dy: int):
+        al = self.dp_alignment()
+        if al is None:
+            return
+        pl = self.dp_placement
+        base = pl.alignment if pl is not None else al
+        try:
+            self.overlay.set(self._dp_name(), base.moved(dx, dy))
+        except OSError as ex:
+            self.overlay.load()
+            self.dp_status.setText("Could not save the line-up: %s" % ex)
+            return
+        self._dp_redraw()
+
+    def dp_goto(self):
+        if self.dp_placement is None or self.dp_plan is None:
+            return
+        l, t, w, h = self.dp_placement.deed_rect(self.dp_plan)
+        vw, vh = max(200, self.view.viewport().width()), max(200, self.view.viewport().height())
+        z = min(vw / max(8.0, w * 2.5), vh / max(8.0, h * 2.5))
+        self.zoom_to(l + w / 2, t + h / 2, z)
+
+    def dp_yaga_url(self) -> str:
+        if self.dp_placement is None:
+            return ""
+        a = self.dp_placement.alignment
+        return dov.map_link(self.spec.name, a.world_x, a.world_y)
+
+    def dp_open_yaga(self):
+        url = self.dp_yaga_url()
+        if url:
+            QDesktopServices.openUrl(QUrl(url))
+
+    def _dp_file_menu(self):
+        menu = QMenu(self)
+        newest = {}
+        for f in self.dp_files:
+            newest.setdefault(dov.deed_key(f.name), f)
+        cur = os.path.normcase(self.dp_plan.path) if self.dp_plan is not None else ""
+        for f in list(newest.values())[:20]:
+            act = menu.addAction(f.display, lambda p=f.path: self.dp_use_file(p))
+            act.setCheckable(True); act.setChecked(os.path.normcase(f.path) == cur)
+        if not newest:
+            menu.addAction("No exports found in the Wurm folder").setEnabled(False)
+        menu.addSeparator()
+        menu.addAction("Browse...", self._dp_browse)
+        menu.addAction("Always use the newest export", lambda: self.dp_use_file(""))
+        if self.dp_plan is not None and self.overlay.get(self._dp_name()) is not None:
+            menu.addSeparator()
+            menu.addAction("Forget the line-up of this deed", self._dp_forget)
+        menu.exec(self.b_dp_file.mapToGlobal(self.b_dp_file.rect().bottomLeft()))
+
+    def _dp_browse(self):
+        start = self._dp_folder() or os.path.expanduser("~")
+        path, _ = QFileDialog.getOpenFileName(self, "Open deed plan export", start,
+                                              "Deed plan (deed.*.MAP *.MAP *.map);;All files (*)")
+        if path:
+            self.dp_use_file(path)
+
+    def dp_use_file(self, path: str):
+        try:
+            self.overlay.set_file(path)
+        except OSError:
+            pass
+        self.dp_rescan(force=True)
+
+    def _dp_forget(self):
+        try:
+            self.overlay.remove(self._dp_name())
+        except OSError:
+            self.overlay.load()
+        self._dp_redraw()
 
     # ------------------------------------------------------------------ pins
     def _load_personal_deeds(self):
@@ -1598,6 +1916,8 @@ class MapTab(QWidget):
         return got
 
     def poll(self):
+        if self.isVisible() and time.time() - self._dp_scan_at > self.DP_RESCAN_S:
+            self.dp_rescan()
         got = 0
         while True:
             try:
@@ -1771,6 +2091,7 @@ class MapTab(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
+        self.dp_rescan()
         if self.AUTO_DOWNLOAD and not self._auto_tried and not self._refreshing and (self.data.empty or (
                 self._base_item is None and not os.path.exists(self.cache.path("custom")) and self.map_type != "custom")):
             self._auto_tried = True                      # once per session; a failure shows the error + a 'Try again' button
