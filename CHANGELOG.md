@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.6.0
+
+- New: Animal Husbandry tab. Herds and a breeding advisor built from your own event logs. Animals you examine are
+  recorded with species, sex, age, colour, trait points, parents, brand and caretaker. Smile at (or hug) an animal
+  before examining it to record its name for sure; a name taken from leading, tending or mounting it is marked
+  "inferred". Parent names are stored without age words and branded parts, so family links match reliably.
+- Animal Husbandry: breeding is followed from "get intimate" and the pregnancy estimate that follows it. The female is
+  marked pregnant with the game's estimate and her mate, and the male gets the 45-minute breeding cooldown. Failed
+  breedings, tending, births and deaths (tagged dead) are recorded too. Pregnancies & Births lists pregnant females
+  with the estimate, estimated due time and time left, plus recorded births.
+- Animal Husbandry: herds (create, rename, delete, choose where new animals go, move animals between herds), filters
+  and search, and your own edits: add, edit, rename and merge animals, tags (dead, sold, fat, diseased, starving),
+  notes, a manual trait checklist and a manual "not in mood" cooldown (clear, 45 min, 1 h, 24 h), and mate pairs.
+- Animal Husbandry: the Breeding Advisor scores opposite-sex mates for the selected animal. Candidates are tinted red
+  (low) to green (high). Inbreeding (parent and child, or siblings) is discarded by default or given a penalty. Filters
+  skip animals that are not in mood, pregnant, gave birth in the last 24 h, foals or young, adolescents, dead or sold,
+  in other herds, or already paired. The score adds the trait points of both animals and your own trait values
+  (trait value presets start at 0, with Speed, Draft, War, Output and General starter templates). It works with trait
+  points alone or with individual traits.
+- Animal Husbandry: export a herd to CSV, and import a herd exported by Wurm Assistant's Granger (XML). Your herds and
+  edits are kept in animal_husbandry.json in the Wurm Companion data folder. Like the rest of Wurm Companion, it only
+  reads your own log files and never sends input to the game.
+
 ## 2.5.0
 
 - New: My deed plan on the Map tab. Your newest deed plan export (deed.<name>.<date>.<time>.MAP, found in the Wurm folder

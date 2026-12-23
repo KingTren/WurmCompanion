@@ -19,7 +19,7 @@ from wurmcompanion.core.gui.widgets import _px
 
 from . import TITLE, __version__
 
-TAB_NAMES = ("Info", "Map", "Cave Map", "Deed", "Tools", "Journal")
+TAB_NAMES = ("Info", "Map", "Cave Map", "Deed", "Tools", "Journal", "Animal Husbandry")
 
 
 def assets_dir() -> str:
@@ -210,7 +210,7 @@ class CompanionWindow(QMainWindow):
             QVBoxLayout(h).setContentsMargins(*m)
             self.holders[name] = h
             self.tabs.addTab(h, name)
-        self.info_tab = self.map_tab = self.cavemap_tab = self.deed_tab = self.tools_tab = self.journal_tab = None
+        self.info_tab = self.map_tab = self.cavemap_tab = self.deed_tab = self.tools_tab = self.journal_tab = self.husbandry_tab = None
         from wurmcompanion.core.gui.update_dialog import UpdateController
         self.updates = UpdateController(ctl, self)
         self.tabs.currentChanged.connect(self._tab_changed)
@@ -295,7 +295,8 @@ class CompanionWindow(QMainWindow):
     def _tab_changed(self, idx: int):
         name = TAB_NAMES[idx] if 0 <= idx < len(TAB_NAMES) else ""
         {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Cave Map": self.ensure_cavemap_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab,
-         "Journal": self.ensure_journal_tab}.get(name, lambda: None)()
+         "Journal": self.ensure_journal_tab,
+         "Animal Husbandry": self.ensure_animalhusbandry_tab}.get(name, lambda: None)()
 
     def ensure_info_tab(self):
         if self.info_tab is None:
@@ -364,6 +365,16 @@ class CompanionWindow(QMainWindow):
             self.holders["Journal"].layout().addWidget(self.journal_tab)
             self._decorate_tabs(self.journal_tab)
         return self.journal_tab
+
+    def ensure_animalhusbandry_tab(self):
+        if self.husbandry_tab is None:
+            from wurmcompanion.core.gui.animal_husbandry_tab import AnimalHusbandryTab
+            self.husbandry_tab = AnimalHusbandryTab(self.ctl, parent=self.holders["Animal Husbandry"])
+            self.holders["Animal Husbandry"].layout().addWidget(self.husbandry_tab)
+        return self.husbandry_tab
+
+    def show_husbandry(self):
+        return self._show("Animal Husbandry")
 
     def show_journal(self, page: str = "deliveries"):
         t = self._show("Journal")
@@ -607,6 +618,8 @@ class CompanionWindow(QMainWindow):
                 self.tools_tab.refresh()
         if self.journal_tab is not None and self.tabs.currentWidget() is self.holders["Journal"]:
             self.journal_tab.refresh()
+        if self.husbandry_tab is not None and self.tabs.currentWidget() is self.holders["Animal Husbandry"]:
+            self.husbandry_tab.refresh()
         if hasattr(self.ctl, "refresh_area_feed"):
             self.ctl.refresh_area_feed()             # official server message feed, throttled to every 5 minutes
         for n in list(getattr(self.ctl, "notices", []))[-1:]:

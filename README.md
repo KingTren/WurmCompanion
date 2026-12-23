@@ -101,6 +101,7 @@ anything odd as a GitHub issue.
   two exports. A closed deed line prefills the upkeep calculator.
 - **Tools**: Skills, Timers, Alerts, Session and Market, all counted from your own log files. Prayer and meditation cooldowns use durations reported in the log when available; the sermon timer is the Wurmpedia's 3-hour cooldown for the preacher.
 - **Journal** (2.0): logbooks rebuilt from your own _Event and _Friends logs - Deliveries and mail (tick 'arrived' yourself, add a note, bank balance at acceptance), Affinity foods, Inspiration and rarity, Animal notebook (from your own examine lines), Bank ledger with the likely cause of each change, Friends online with optional login alerts, Area events (settlements founded or disbanded, uniques slain, rifts and disband warnings, from the official server message feed https://<server>.game.wurmonline.com/battles/server_feed.xml for your server or all servers, kept in a local history in area_history.json in the data folder, plus the same announcements in your event log) and Deed disband warnings.
+- **Animal Husbandry** (2.6.0): herds, animal records and a breeding advisor built from your own event logs - names (confirmed by a smile or hug, otherwise inferred from leading or tending), parents, trait points and traits, breeding, pregnancies and births, mate scores with inbreeding checks, trait value presets, CSV export and Granger XML import. Saved in animal_husbandry.json in the data folder.
 
 ## Screenshots
 

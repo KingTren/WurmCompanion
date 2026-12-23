@@ -200,7 +200,7 @@ def _whats_new_on_start(win, settings_existed: bool) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="wurmcompanion")
-    ap.add_argument("--tab", default="", choices=["", "info", "map", "cave", "deed", "tools", "journal"], help="open this tab at start")
+    ap.add_argument("--tab", default="", choices=["", "info", "map", "cave", "deed", "tools", "journal", "husbandry"], help="open this tab at start")
     ap.add_argument("--page", default="skills", help="with --tab tools: skills|timers|alerts|session|market; with --tab journal: deliveries|affinities|rarity|animals|bank|friends|area events|deeds")
     ap.add_argument("--screenshot", metavar="PNG", help="render the window to PNG and exit (nothing is saved, no sound)")
     ap.add_argument("--selftest", metavar="TXT", help="open every tab and write a report of loaded / bundled forbidden modules, then exit")

@@ -269,7 +269,7 @@ def test_window_has_exactly_the_read_only_tabs(qapp, tmp_path):
     from wurmcompanion.window import CompanionWindow
     w = CompanionWindow(_ctl(tmp_path))
     names = [w.tabs.tabText(i) for i in range(w.tabs.count())]
-    assert names == ["Info", "Map", "Cave Map", "Deed", "Tools", "Journal"]
+    assert names == ["Info", "Map", "Cave Map", "Deed", "Tools", "Journal", "Animal Husbandry"]
     assert "Calibration" not in names
     labels = {b.text() for b in w.findChildren(__import__("PySide6.QtWidgets", fromlist=["QPushButton"]).QPushButton)}
     assert not labels & {"Start", "Pause", "Stop", "Resume", "Mini panel", "Calibration", "Setup wizard"}

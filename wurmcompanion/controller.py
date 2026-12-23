@@ -45,6 +45,9 @@ class CompanionController:
         self.journal.area_feed.urls = lambda: _areafeed.feed_urls(self.settings.area_feed_urls)
         self.journal.area_feed.archive_base = lambda: self.settings.area_archive_base
         self.listeners.append(self.journal.feed)
+        from wurmcompanion.core.animal_husbandry import AnimalHusbandry, default_path
+        self.animal_husbandry = AnimalHusbandry(default_path() if save else "")
+        self.listeners.append(self.animal_husbandry.feed)
         from wurmcompanion.core.info.service import InfoService
         self.info = InfoService(persist=save)
 
@@ -72,6 +75,16 @@ class CompanionController:
         if self.settings.tools_backfill:
             self.backfill_skills(background=True)
         self.backfill_journal(background=True)
+        self.backfill_animal_husbandry(background=True)
+
+    def backfill_animal_husbandry(self, background: bool = True):
+        """Rebuild Animal Husbandry's log data from your own _Event logs."""
+        d = self.log_dir
+        if background:
+            threading.Thread(target=self.animal_husbandry.backfill, args=(d,), name="AnimalHusbandryBackfill",
+                             daemon=True).start()
+        else:
+            self.animal_husbandry.backfill(d)
 
     def _journal_notice(self, title: str, text: str):
         """A friend logged in / a deed disband warning: same sound and popup path as the Tools alerts."""
@@ -179,6 +192,7 @@ class CompanionController:
             old.stop()
         self.tools.set_character(chk.character, chk.log_dir)
         self.tailer = new
+        self.animal_husbandry.backfill(self.log_dir)
         self.event_count = 0
         self.last_event_time = 0.0
         self.backfill_journal(background=True)
