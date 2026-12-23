@@ -1080,7 +1080,9 @@ class ToolsTab(QTabWidget):
         self.ctl = ctl
         self.setObjectName("toolstabs")
         self.skills, self.timers, self.alerts = SkillsPage(ctl), TimersPage(ctl), AlertsPage(ctl)
-        self.session, self.market = SessionPage(ctl), MarketPage(ctl)
+        from .market_tab import MarketTab
+        self.session, self.ledger = SessionPage(ctl), MarketPage(ctl)
+        self.market = MarketTab(ctl, self.ledger)
         pages = [(self.skills, "Skills"), (self.timers, "Timers"), (self.alerts, "Alerts"), (self.session, "Session"),
                  (self.market, "Market")]
         self.PAGES = tuple(name.lower() for _, name in pages)

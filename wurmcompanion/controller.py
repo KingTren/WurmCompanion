@@ -101,6 +101,11 @@ class CompanionController:
             except Exception as e:
                 self.notices.append("character data folders not available: %s" % e)
         self._views = {k: _ActiveView(self, k) for k in ("tools", "journal", "animal_husbandry")}
+        # Trade Market (shared by every watched character: Trade chat is the same chat for all of them)
+        from wurmcompanion.core.tools.trade_market import TradeMarket
+        mpath = os.path.join(self._data_root, "market_projects.json") if (save and self._data_root) else ""
+        self.trade_market = TradeMarket(mpath)
+        self._trade_backfilled: set = set()
         from wurmcompanion.core.info.service import InfoService
         self.info = InfoService(persist=save)
 
@@ -291,6 +296,7 @@ class CompanionController:
             self._backfill_skills(b, background=True)
         self._backfill_journal(b, background=True)
         self._backfill_ah(b, background=True)
+        self._backfill_trade(b, background=True)
         if self.save_enabled and b.log_dir and b is self.active_bundle():
             try:
                 self.info.seed_currency(b.log_dir)
@@ -379,8 +385,16 @@ class CompanionController:
                 b.tools.tick()
             except Exception:
                 pass
+        try:
+            self._trade_alerts(self.trade_market.flush_partials())
+        except Exception:
+            pass
 
     def shutdown(self):
+        try:
+            self._trade_alerts(self.trade_market.flush_partials(max_age=0.0))
+        except Exception:
+            pass
         for b in list(self.bundles.values()):
             b.stop()
         self.save()
@@ -416,6 +430,14 @@ class CompanionController:
             b.animal_husbandry.feed(ev)
         except Exception:
             pass
+        if getattr(ev, "source", "") == "chan:Trade":
+            try:
+                d = getattr(ev, "data", None) or {}
+                hits = self.trade_market.live_line(b.name, getattr(ev, "hms", None), d.get("sender") or "",
+                                                  d.get("message") or "")
+                self._trade_alerts(hits)
+            except Exception:
+                pass
         if ev.kind in (Kind.BANK_BALANCE, Kind.MARKS, Kind.RIFT_POINTS, Kind.BANK_NOW, Kind.BANK_EMPTY) and active:
             try:
                 self.info.note_currency(ev.text)
@@ -435,7 +457,8 @@ class CompanionController:
         d = b.log_dir
         if d:
             if os.path.isdir(d):
-                b.tailer = LogTailer(d, lambda ev, _b=b: self._on_event(_b, ev), watch_pm=True, channels=b.journal.CHANNELS)
+                b.tailer = LogTailer(d, lambda ev, _b=b: self._on_event(_b, ev), watch_pm=True,
+                                     channels=tuple(b.journal.CHANNELS) + ("Trade",))
                 b.tailer.start()
             elif b is self.active_bundle() or b.name:
                 self.notices.append("Log folder not found: %s" % d)
@@ -458,6 +481,33 @@ class CompanionController:
             threading.Thread(target=b.tools.backfill, args=(d,), name="SkillBackfill", daemon=True).start()
             return -1
         return b.tools.backfill(d)
+
+    def _trade_alerts(self, hits):
+        for title, text, character, sound, popup in hits:
+            try:
+                b = self.bundle(character) or self.active_bundle()
+                b.tools._alert_fired(title, text, bool(sound), bool(popup))
+            except Exception:
+                pass
+
+    def backfill_trade(self, background: bool = True):
+        for b in list(self.bundles.values()):
+            self._backfill_trade(b, background)
+
+    def _backfill_trade(self, b: CharacterBundle, background: bool = True):
+        """Read this character's Trade.*.txt logs (all months) into the shared Trade Market index."""
+        d = b.log_dir
+        if not d or not os.path.isdir(d):
+            return
+        key = (b.name.lower(), os.path.normcase(os.path.abspath(d)))
+        if key in self._trade_backfilled:
+            return
+        self._trade_backfilled.add(key)
+        if background:
+            threading.Thread(target=self.trade_market.backfill, args=(d, b.name), name="TradeBackfill",
+                             daemon=True).start()
+        else:
+            self.trade_market.backfill(d, b.name)
 
     def backfill_market(self) -> int:
         """Import merchant charges / upkeep / delivery lines from your old _Event logs (own log files only)."""

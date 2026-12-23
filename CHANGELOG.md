@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.8.0
+
+- Market: the Market tab is rebuilt around Trade chat. It now has four pages: Trade & Prices, Cost Projector, Watchlist
+  and Spending Ledger (the previous Market page, unchanged). Wurm Companion reads your own Trade.*.txt chat logs, live
+  and every older month, and only reads them. When several characters are watched, a Trade post that more than one of
+  them saw is counted once.
+- Trade & Prices: search an item (for example mortar, stone bricks, clay or iron lump) and see the matching Trade posts,
+  newest first, with filters for All / WTS / WTB and the last 7 days, 30 days or all dates. A summary shows low, median,
+  average and high prices for WTS and WTB separately, and keeps per 1k, each, per 100 and per kg quotes apart. Long posts
+  that the game wraps onto the next line are read as one post. "+ Add to Cost Projector" adds the searched item to the
+  current project.
+- Cost Projector: make named projects with a list of materials (item, quantity, unit, price source) and get a cost
+  estimate from the Trade prices: low, projected and high, per line and for the whole project, with the number of
+  quotes used. Price sources are WTS median, average, low or high, WTB median, or a manual price, and a manual override
+  can replace the Trade price on any line. Projects are saved in market_projects.json in the Wurm Companion data folder.
+  "Copy Summary" copies a plain-text cost breakdown to paste into chat.
+- Watchlist: add keywords (for example mortar or 90ql) with Any / WTS / WTB and an optional maximum price. When a new
+  Trade post matches, you get that character's alert sound and a popup; with several characters watched, the same post
+  alerts only once. Recent hits are listed on the page.
+
 ## 2.7.0
 
 - New: watch several characters at the same time in one Wurm Companion window. Each watched character has its own log

@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Callable, Dict, Optional
 
-from .events import Event, parse_line
+from .events import Event, Kind, parse_line
 
 Callback = Callable[[Event], None]
 
@@ -86,6 +86,12 @@ class _Follow:
         out = []
         for ln in lines:
             raw = ln.decode("utf-8", "replace")
+            if self.source == "chan:Trade" and raw.strip() and not self._HMS.match(raw.lstrip("\ufeff")) \
+                    and not raw.startswith("Logging started"):
+                # a long Trade post wrapped onto the next line: hand it on without a time or sender
+                out.append(Event(Kind.CHAT, raw.strip(), self.source, None, {"sender": "", "message": raw.strip(),
+                                                                            "channel": "Trade", "continuation": True}))
+                continue
             if self.source == "skills":
                 self._note_date(raw)
             ev = parse_line(raw, self.source)
