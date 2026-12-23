@@ -440,6 +440,7 @@ class AnimalHusbandryTab(QWidget):
             sc = self.hub.scanner
             if sc._block is not None and time.time() - sc._last_block_ts > ah.BLOCK_GAP:
                 sc._close_block()
+            sc.settle_now(time.time())
         self._loading = True
         try:
             herds = self.hub.herds

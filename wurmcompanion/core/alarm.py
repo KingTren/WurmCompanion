@@ -88,3 +88,123 @@ def play_alarm(pattern=PATTERN, beep=None) -> threading.Thread:
         _active = t
     t.start()
     return t
+
+
+# ------------------------------------------------------------------ alert sound presets
+# Each preset is a short pattern of (frequency Hz, duration ms).  "custom" plays a .wav file chosen by the user.
+PRESETS = {
+    "classic": [(880, 160), (1320, 160)] * 2,
+    "high_ping": [(2093, 90), (60, 50), (2637, 140)],
+    "low_double": [(330, 220), (262, 300)],
+    "triple_rise": [(659, 120), (880, 120), (1319, 220)],
+    "soft_bell": [(1047, 260), (784, 380)],
+}
+PRESET_LABELS = {
+    "classic": "Classic Chime",
+    "high_ping": "High Ping",
+    "low_double": "Low Double",
+    "triple_rise": "Triple Rise",
+    "soft_bell": "Soft Bell",
+    "custom": "Custom .wav file",
+}
+PRESET_ORDER = ["classic", "high_ping", "low_double", "triple_rise", "soft_bell"]
+_QUEUE_MAX = 3                                   # sounds waiting behind the one playing now (anti-spam)
+_pending = []                                    # [(preset, wav path)]
+_queue_lock = threading.Lock()
+
+
+def preset_pattern(preset: str):
+    return PRESETS.get(preset) or PRESETS["classic"]
+
+
+def _play_wav(path: str) -> bool:
+    """Play a .wav once.  False when it cannot be played (missing, unreadable, unsupported platform)."""
+    try:
+        if not path or not os.path.isfile(path) or not path.lower().endswith(".wav"):
+            return False
+        if sys.platform.startswith("win"):
+            import winsound
+            winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+            time.sleep(1.5)                      # keep the 'playing' guard for a moment so sounds do not pile up
+            return True
+        if sys.platform == "darwin":
+            import subprocess
+            p = subprocess.Popen(["/usr/bin/afplay", path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+            try:
+                p.wait(timeout=MAX_MS / 1000.0)
+            except Exception:
+                p.kill()
+            return True
+        return False
+    except Exception:
+        return False
+
+
+def play_sound(preset: str = "classic", wav: str = "", beep=None) -> threading.Thread:
+    """Play an alert sound preset (or a custom .wav).  Always silent when muted (setting, WC_MUTE=1, tests).
+
+    While another alert sound is still playing, this one waits its turn (at most _QUEUE_MAX waiting) instead of being
+    dropped, so two accounts firing back-to-back each get their own distinct sound."""
+    global _active
+    if beep is None and muted():
+        t = threading.Thread(target=lambda: None, name="DmAlarmMuted", daemon=True); t.start()
+        return t
+    with _queue_lock:
+        if beep is None and _active is not None and _active.is_alive():
+            if len(_pending) < _QUEUE_MAX and (preset, wav) not in _pending:
+                _pending.append((preset, wav))
+            return _active
+        t = _start_sound(preset, wav, beep)
+        if beep is None:
+            _active = t
+        return t
+
+
+def _start_sound(preset, wav, beep):
+    def run():
+        global _active
+        try:
+            if beep is not None:
+                for hz, ms in preset_pattern(preset):
+                    beep(hz, ms)
+            else:
+                played = preset == "custom" and _play_wav(wav)
+                if not played:
+                    pat = preset_pattern("classic" if preset == "custom" else preset)
+                    if sys.platform.startswith("win"):
+                        import winsound
+                        budget = MAX_MS
+                        for hz, ms in pat:
+                            if budget <= 0 or muted():
+                                break
+                            if hz < 100:          # a short pause inside a pattern
+                                time.sleep(ms / 1000.0)
+                            else:
+                                winsound.Beep(max(37, min(32767, int(hz))), max(1, min(2000, int(ms))))
+                            budget -= ms
+                    elif sys.platform == "darwin":
+                        snd = "/System/Library/Sounds/Sosumi.aiff"
+                        if os.path.exists(snd) and not muted():
+                            import subprocess
+                            p = subprocess.Popen(["/usr/bin/afplay", snd], stdin=subprocess.DEVNULL,
+                                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            try:
+                                p.wait(timeout=MAX_MS / 1000.0)
+                            except Exception:
+                                p.kill()
+        except Exception:
+            pass
+        finally:
+            if beep is None:
+                nxt = None
+                with _queue_lock:
+                    if _pending:
+                        nxt = _pending.pop(0)
+                    elif _active is threading.current_thread():
+                        _active = None
+                if nxt is not None and not muted():
+                    _active = _start_sound(nxt[0], nxt[1], None)
+    t = threading.Thread(target=run, name="WcAlertSound", daemon=True)
+    t.start()
+    return t

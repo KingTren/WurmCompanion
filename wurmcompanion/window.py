@@ -292,6 +292,33 @@ class CompanionWindow(QMainWindow):
         self._dark_title_bar()
 
     # ------------------------------------------------------------------ tabs
+    def _add_character_badge(self, holder: str):
+        """A slim coloured strip at the top of a character-specific tab: 'Viewing: <character>'."""
+        from PySide6.QtWidgets import QLabel
+        badges = self.__dict__.setdefault("_char_badges", {})
+        if holder in badges:
+            return
+        lab = QLabel("")
+        lab.setObjectName("characterBadge")
+        lab.setFixedHeight(20)
+        self.holders[holder].layout().insertWidget(0, lab)
+        badges[holder] = lab
+        self.refresh_character_badges()
+
+    def refresh_character_badges(self):
+        badges = self.__dict__.get("_char_badges", {})
+        ctl = self.ctl
+        watched = ctl.watched_characters() if hasattr(ctl, "watched_characters") else []
+        name = ctl.settings.character
+        show = len(watched) > 1 and bool(name)
+        col = ctl.character_color(name) if hasattr(ctl, "character_color") else "#1f9e8f"
+        for lab in badges.values():
+            lab.setVisible(show)
+            if show:
+                lab.setText("  Viewing: %s  —  character-specific data" % name)
+                lab.setStyleSheet("QLabel#characterBadge { border-left: 6px solid %s; background: rgba(0,0,0,18); "
+                                  "font-weight: bold; padding-left: 4px; }" % col)
+
     def _tab_changed(self, idx: int):
         name = TAB_NAMES[idx] if 0 <= idx < len(TAB_NAMES) else ""
         {"Info": self.ensure_info_tab, "Map": self.ensure_map_tab, "Cave Map": self.ensure_cavemap_tab, "Deed": self.ensure_deed_tab, "Tools": self.ensure_tools_tab,
@@ -342,6 +369,7 @@ class CompanionWindow(QMainWindow):
             from wurmcompanion.core.gui.tools_tab import ToolsTab
             self.tools_tab = ToolsTab(self.ctl, parent=self.holders["Tools"])
             self.holders["Tools"].layout().addWidget(self.tools_tab)
+            self._add_character_badge("Tools")
             self._decorate_tabs(self.tools_tab)
         return self.tools_tab
 
@@ -363,6 +391,7 @@ class CompanionWindow(QMainWindow):
             from wurmcompanion.core.gui.journal_tab import JournalTab
             self.journal_tab = JournalTab(self.ctl, parent=self.holders["Journal"])
             self.holders["Journal"].layout().addWidget(self.journal_tab)
+            self._add_character_badge("Journal")
             self._decorate_tabs(self.journal_tab)
         return self.journal_tab
 
@@ -371,6 +400,7 @@ class CompanionWindow(QMainWindow):
             from wurmcompanion.core.gui.animal_husbandry_tab import AnimalHusbandryTab
             self.husbandry_tab = AnimalHusbandryTab(self.ctl, parent=self.holders["Animal Husbandry"])
             self.holders["Animal Husbandry"].layout().addWidget(self.husbandry_tab)
+            self._add_character_badge("Animal Husbandry")
         return self.husbandry_tab
 
     def show_husbandry(self):
@@ -422,6 +452,10 @@ class CompanionWindow(QMainWindow):
         self.char_label.setMinimumWidth(0)
         lay.addSpacing(10)
         lay.addWidget(self.char_label)
+        from wurmcompanion.core.gui.accounts import CharacterSwitcher
+        self.accounts = CharacterSwitcher(self.ctl)
+        lay.addSpacing(8)
+        lay.addWidget(self.accounts)
         lay.addStretch(1)
         self.currency_badge = QLabel("Bank —"); self.currency_badge.setObjectName("currency")
         self.currency_badge.setToolTip("Type /balances in Wurm to update")
@@ -608,11 +642,20 @@ class CompanionWindow(QMainWindow):
             self._apply_look()
         self._stripe_tables()
         s = self.ctl.settings
-        self._char_full_text = s.character or "no character chosen"
+        watched = self.ctl.watched_characters() if hasattr(self.ctl, "watched_characters") else []
+        if s.character and len(watched) > 1:
+            self._char_full_text = "Active: %s (%d watched)" % (s.character, len(watched))
+        else:
+            self._char_full_text = s.character or "no character chosen"
+        if hasattr(self, "accounts"):
+            self.accounts.refresh()
+            self.refresh_character_badges()
         self._fit_char_label()
         self._refresh_currency()
         tools = getattr(self.ctl, "tools", None)
-        if tools is not None:
+        if hasattr(self.ctl, "tick"):
+            self.ctl.tick()                          # timers of every watched character
+        elif tools is not None:
             tools.tick()
             if self.tools_tab is not None and self.tabs.currentWidget() is self.holders["Tools"]:
                 self.tools_tab.refresh()

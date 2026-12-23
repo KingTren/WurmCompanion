@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.7.0
+
+- New: watch several characters at the same time in one Wurm Companion window. Each watched character has its own log
+  reader, timers, alerts, skills, session, market, journal and Animal Husbandry, and they all keep updating while another
+  character is shown. Use the character buttons in the header to switch with one click, or **Accounts...** to choose which
+  characters are watched. While more than one character is watched, alert popups start with the character's name in
+  brackets, e.g. [CharacterName].
+- Multi-account: each watched character keeps its own timers, alerts, market, journal and Animal Husbandry data in its own
+  folder under characters/ in the Wurm Companion data folder. On upgrade, your existing data is copied for the character
+  you were using; the old files are kept as they are. The map, cave map, pins, deed overlay and server info stay shared.
+- Multi-account: each character can have its own alert sound (Classic Chime, High Ping, Low Double, Triple Rise, Soft
+  Bell, or your own .wav file) and its own colour (Teal, Amber, Violet, Coral, Sky, Sage), chosen in **Accounts...** with
+  a Test button for the sound. New characters get a different sound and colour automatically. When two characters alert
+  back-to-back, the second sound waits for the first instead of being skipped. The character buttons show each
+  character's colour, and the Tools, Journal and Animal Husbandry tabs show a coloured "Viewing: <character>" strip.
+- New: a built-in "Moment of inspiration" alert (Tools > Alerts), on by default with sound and popup, for the event log
+  line "You have a moment of inspiration...". It is added once to existing alert lists without changing your own rules.
+- Animal Husbandry: examining the same animal again no longer adds a duplicate row. An examine more than 2 minutes after
+  the last smile is matched to the last named animal examined, or to the only known animal whose details agree; it is
+  never matched when species, sex, colour, parents, trait points or traits disagree. Repeated unnamed examines of the
+  same animal share one row when their details clearly match.
+- Animal Husbandry: if you examine an animal and then smile at (or hug) it, that examine is now named from the smile.
+- Animal Husbandry: unnamed examines now have stable ids based on the examine time and details, so removing old log
+  files no longer moves your renames, notes, herds or merges to a different animal. Edits saved under the old numbering
+  are carried over once.
+- Animal Husbandry: a smile at a player right after an examine no longer names that animal. Each character's Animal
+  Husbandry data is stored separately, so characters with animals of the same name never share notes or herds.
+
 ## 2.6.0
 
 - New: Animal Husbandry tab. Herds and a breeding advisor built from your own event logs. Animals you examine are

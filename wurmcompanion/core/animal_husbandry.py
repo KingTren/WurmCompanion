@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import csv
 import glob
+import hashlib
 import io
 import json
 import math
@@ -38,6 +39,8 @@ BREED_LINK_WINDOW = 90.0     # a pregnancy estimate this soon after "get intimat
 NOT_IN_MOOD = 45 * 60.0      # breeding cooldown of the male (and of both after a failed breeding)
 POST_BIRTH = 24 * 3600.0     # a female is not in the mood for 24 h after giving birth
 BLOCK_GAP = 3.0              # examine lines belong together when they are at most this far apart
+AFTER_WINDOW = 120.0         # a smile / hug up to this many seconds AFTER an examine can still name it
+LEGACY_UNNAMED = re.compile(r"^unnamed:\d+$")
 
 
 def _R(p: str, flags: int = 0):
@@ -259,6 +262,53 @@ def new_animal(aid: str, name: str = "") -> dict:
             "manual": False, "server": "", "birth_date": 0.0}
 
 
+_ANIMAL_HINT_RX = _R(r"^(?:(?:the|a|an)\s+|(?:%s)\s+)" % _PREFIX, re.I)
+
+
+def looks_like_animal(raw: str) -> bool:
+    """'the aged fat Star' / 'mature horse' look like a creature; a bare player name ('Bob') does not.
+    Used only for a smile / hug AFTER an examine, where a smile at a nearby player must not name the animal."""
+    return bool(_ANIMAL_HINT_RX.match((raw or "").strip()))
+
+
+def unnamed_id(b: dict) -> str:
+    """Stable id of an examine that could not be named: its time plus a fingerprint of what the examine showed.
+    Unlike a running number it does not change when older log files are deleted."""
+    fp = "|".join(str(b.get(k) if b.get(k) is not None else "") for k in
+                  ("species", "sex", "colour", "trait_points", "mother", "father", "brand", "care"))
+    fp += "|" + ",".join(sorted(b.get("traits") or []))
+    return "unnamed:%d:%s" % (int(round(b["ts"])), hashlib.sha1(fp.encode("utf-8")).hexdigest()[:10])
+
+
+def compatible(a: dict, b: dict) -> bool:
+    """False when two records (or a record and an examine block) disagree on species, sex, colour, parents,
+    trait points or traits.  Missing values never disagree."""
+    for k in ("species", "sex", "colour", "mother", "father"):
+        x, y = (a.get(k) or "").strip().lower(), (b.get(k) or "").strip().lower()
+        if x and y and x != y:
+            return False
+    x, y = a.get("trait_points"), b.get("trait_points")
+    if x is not None and y is not None and x != y:
+        return False
+    ta, tb = set(a.get("traits") or []), set(b.get("traits") or [])
+    if ta and tb and ta != tb:
+        return False
+    return True
+
+
+def _strong_overlap(a: dict, b: dict) -> bool:
+    """Enough shared detail to believe two unnamed examines are the same animal: the same parents, or the same
+    colour and trait points."""
+    if (a.get("mother") and b.get("mother")) or (a.get("father") and b.get("father")):
+        return compatible(a, b)
+    return bool(a.get("colour") and b.get("colour") and a.get("trait_points") is not None
+                and b.get("trait_points") is not None and compatible(a, b))
+
+
+def _has_detail(b: dict) -> bool:
+    return any(b.get(k) for k in ("species", "colour", "mother", "father", "traits")) or b.get("trait_points") is not None
+
+
 # ====================================================================== log scanner
 class LogScanner:
     """Turns _Event lines into animal observations.  feed() lines in time order, then finish()."""
@@ -272,7 +322,13 @@ class LogScanner:
         self._last_block_ts = 0.0
         self._pending_breed: Optional[dict] = None
         self._unnamed = 0
-        self._pending_hints: List[Tuple[float, str, bool, str]] = []   # hints after the trait-points line
+        self._pending_hints: List[Tuple[float, str, bool, str]] = []   # smile / hug lines after an unnamed examine
+        self._open_unnamed: List[dict] = []      # unnamed examines still waiting for a smile after them / a re-examine match
+        self._last_named: Optional[str] = None   # id of the last animal named by an examine
+        self._after_smiles: List[Tuple[float, str]] = []   # smiles that came after an unnamed examine, not yet tied to an examine
+        self.legacy_unnamed: Dict[str, str] = {} # old positional id ("unnamed:3") -> stable id, in this scan
+        self.merges: Dict[str, str] = {}          # unnamed id folded into a named animal -> that animal's id
+        self._last_ts = 0.0
 
     # ---------------------------------------------------------------- helpers
     def _find(self, name: str) -> Optional[dict]:
@@ -304,6 +360,7 @@ class LogScanner:
             return
         self._block = None
         ts = b["ts"]
+        self._settle(ts, force=False)
         hint = None
         for h in reversed(self._hints):
             if 0 <= ts - h[0] <= NAME_WINDOW:
@@ -315,31 +372,57 @@ class LogScanner:
             raw, confirmed = hint[1], hint[2]
             a = self._get_or_create(raw, ts)
             src = "confirmed" if confirmed else "inferred"
-        else:
-            self._unnamed += 1
-            a = new_animal("unnamed:%d" % self._unnamed, "(unnamed examine %d)" % self._unnamed)
-            a["_key"] = ""
-            a["first_seen"] = ts
-            src = "unnamed"
-            self.animals[a["id"]] = a
-        if a is None:
+            if a is None:
+                return
+            self._apply(a, b, hint, src)
+            self._last_named = a["id"]
+            # unnamed examines before this smile belong to this animal when they agree with it
+            before = [p for p in self._open_unnamed if p["id"] in self.animals and p["end"] <= hint[0]
+                      and 0 <= ts - p["end"] <= AFTER_WINDOW + NAME_WINDOW]
+            for p in before:
+                if compatible(a, p["block"]):
+                    self._fold_into(p["id"], a)
+            kept = {p["id"] for p in before}
+            self._open_unnamed = [p for p in self._open_unnamed if p["id"] not in kept and p["id"] in self.animals]
+            self._after_smiles = [x for x in self._after_smiles if x[0] > ts]
             return
+        # no name before the examine: keep it unnamed for now; a smile right after it, or a later re-examine
+        # without a smile, can still tie it to a known animal (see _after_hint / _settle)
+        aid = unnamed_id(b)
+        n = 2
+        while aid in self.animals:
+            aid = "%s:%d" % (unnamed_id(b), n)
+            n += 1
+        self._unnamed += 1
+        a = new_animal(aid, "(unnamed examine %d)" % self._unnamed)
+        a["_key"] = ""
+        a["first_seen"] = ts
+        self.animals[aid] = a
+        self.legacy_unnamed["unnamed:%d" % self._unnamed] = aid
+        self._apply(a, b, None, "unnamed")
+        self._open_unnamed.append({"id": aid, "block": dict(b), "end": b.get("end", ts), "ts": ts})
+        later = [h for h in self._pending_hints if h[0] >= ts]
+        self._pending_hints = []
+        for h in later:
+            self._after_smiles.append((h[0], h[1]))
+
+    def _apply(self, a: dict, b: dict, hint, src: str):
         if hint is not None:
             age, cond = prefixes_of(hint[1])
             if age:
                 a["age"] = age
-                if age in ("young foal", "adolescent foal") or "foal" in hint[1].lower().split("'")[0]:
-                    pass
             for c in cond:
                 if c not in a["tags"]:
                     a["tags"].append(c)
             _b, brand = split_brand(hint[1])
             if brand:
                 a["brand_name"] = brand
-            if a["name_source"] != "confirmed" or confirmed:
+            if a["name_source"] != "confirmed" or hint[2]:
                 a["name_source"] = src if a["name_source"] != "confirmed" else "confirmed"
-        else:
-            a["name_source"] = "unnamed"
+        elif a.get("name_source") != "confirmed":
+            a["name_source"] = a.get("name_source") or "unnamed"
+            if a["id"].startswith("unnamed:"):
+                a["name_source"] = "unnamed"
         for k in ("sex", "species", "colour", "mother", "father", "brand", "care", "age"):
             if b.get(k):
                 a[k] = b[k]
@@ -355,7 +438,129 @@ class LogScanner:
                 a["tags"].append(c)
         if b.get("due"):
             self._set_pregnant(a, b["ts_due"], b["due"])
-        a["last_seen"] = max(a["last_seen"], b.get("end", ts))
+        a["last_seen"] = max(a["last_seen"], b.get("end", b["ts"]))
+
+    # ---------------------------------------------------------------- unnamed examines
+    def _fold_into(self, src_id: str, dst: dict):
+        """Move an unnamed examine's record into animal dst (dst keeps its own non-empty values where they conflict)."""
+        src = self.animals.pop(src_id, None)
+        if src is None:
+            return
+        for k, v in src.items():
+            if k in ("id", "name", "name_source", "_key", "first_seen", "last_seen"):
+                continue
+            if k == "tags":
+                dst["tags"] = list(dst.get("tags") or []) + [t for t in v if t not in (dst.get("tags") or [])]
+            elif k == "traits":
+                dst["traits"] = sorted(set(dst.get("traits") or []) | set(v or []))
+            elif k in ("last_groomed", "last_bred", "not_in_mood_until", "last_birth"):
+                dst[k] = max(dst.get(k) or 0, v or 0)
+            elif k == "pregnant_seen":
+                if (v or 0) > (dst.get(k) or 0):
+                    dst["pregnant_seen"] = v
+                    dst["pregnant_until"] = src.get("pregnant_until", 0.0)
+                    dst["pregnant_estimate"] = src.get("pregnant_estimate", "")
+            elif k in ("pregnant_until", "pregnant_estimate"):
+                continue
+            elif dst.get(k) in ("", None, 0, 0.0) and v not in ("", None):
+                dst[k] = v
+        dst["first_seen"] = min([x for x in (dst.get("first_seen"), src.get("first_seen")) if x] or [0])
+        dst["last_seen"] = max(dst.get("last_seen") or 0, src.get("last_seen") or 0)
+        self.merges[src_id] = dst["id"]
+        for k, v in list(self.merges.items()):
+            if v == src_id:
+                self.merges[k] = dst["id"]
+
+    def _named_animals(self) -> List[dict]:
+        return [a for a in self.animals.values() if not a["id"].startswith("unnamed:")]
+
+    def _after_hint(self, ts: float, raw: str):
+        """A smile / hug with no examine after it: if an examine with no name came just before it, that examine was this animal."""
+        if not self._open_unnamed or not looks_like_animal(raw):
+            return
+        pend = [p for p in self._open_unnamed if p["id"] in self.animals and 0 <= ts - p["end"] <= AFTER_WINDOW]
+        if not pend:
+            return
+        target = self._get_or_create(raw, ts)
+        if target is None:
+            return
+        group = [p for p in pend if compatible(target, p["block"])]
+        if not group:
+            return
+        ids = {p["id"] for p in group}
+        for p in group:
+            self._fold_into(p["id"], target)
+        age, cond = prefixes_of(raw)
+        if age:
+            target["age"] = age
+        for c in cond:
+            if c not in target["tags"]:
+                target["tags"].append(c)
+        _b, brand = split_brand(raw)
+        if brand:
+            target["brand_name"] = brand
+        target["name_source"] = "confirmed"
+        self._last_named = target["id"]
+        self._open_unnamed = [p for p in self._open_unnamed if p["id"] not in ids]
+
+    def _match_known(self, group: List[dict]) -> Optional[dict]:
+        """Which known animal an unnamed examine (or several of the same animal) belongs to, if it is clear."""
+        blocks = [p["block"] for p in group]
+        if not all(_has_detail(b) for b in blocks):
+            return None
+        last = self.animals.get(self._last_named or "")
+        if last is not None and all(compatible(last, b) for b in blocks):
+            return last
+        cands = [a for a in self._named_animals() if all(compatible(a, b) for b in blocks)]
+        return cands[0] if len(cands) == 1 else None
+
+    def _settle(self, now: float, force: bool = False):
+        """Unnamed examines whose 'smile after' window has passed: tie them to a known animal when that is clear,
+        otherwise leave them as separate unnamed rows."""
+        still = []
+        for sts, raw in self._after_smiles:
+            if force or now - sts > NAME_WINDOW:
+                self._after_hint(sts, raw)
+            else:
+                still.append((sts, raw))
+        self._after_smiles = still
+        if not self._open_unnamed:
+            return
+        keep, ready = [], []
+        for p in self._open_unnamed:
+            if p["id"] not in self.animals:
+                continue
+            (ready if (force or now - p["end"] > AFTER_WINDOW) else keep).append(p)
+        self._open_unnamed = keep
+        if not ready:
+            return
+        groups: List[List[dict]] = []
+        for p in ready:
+            for g in groups:
+                if all(compatible(q["block"], p["block"]) for q in g) and any(
+                        (q["block"].get(k) and p["block"].get(k)) for q in g for k in ("colour", "mother", "species")):
+                    g.append(p)
+                    break
+            else:
+                groups.append([p])
+        for g in groups:
+            target = self._match_known(g)
+            if target is not None:
+                for p in g:
+                    self._fold_into(p["id"], target)
+                    target["last_seen"] = max(target["last_seen"], p["block"].get("end", p["ts"]))
+            else:
+                # no known named animal fits: repeated unnamed examines of one animal (same details) share one row
+                ids = {p["id"] for p in g}
+                blocks = [p["block"] for p in g]
+                earlier = [a for a in self.animals.values() if a["id"].startswith("unnamed:") and a["id"] not in ids
+                           and a["id"] not in {q["id"] for q in self._open_unnamed}]
+                fit = [a for a in earlier if all(compatible(a, b) for b in blocks) and _strong_overlap(a, blocks[0])]
+                first = fit[0] if len(fit) == 1 else (self.animals.get(g[0]["id"]) if len(g) > 1 else None)
+                if first is not None and _strong_overlap(first, blocks[0]):
+                    for p in g:
+                        if p["id"] != first["id"]:
+                            self._fold_into(p["id"], first)
 
     def _set_pregnant(self, a: dict, ts: float, est: str):
         secs = parse_duration(est)
@@ -378,12 +583,22 @@ class LogScanner:
         if self._pending_breed is not None and ts - self._pending_breed["ts"] > BREED_LINK_WINDOW:
             self._pending_breed = None
 
+        self._last_ts = max(self._last_ts, ts)
+        smiled = None
         for rx, confirmed in NAME_HINTS:
             m = rx.match(text)
             if m:
                 self._hints.append((ts, m.group(1), confirmed, text))
                 self._hints = self._hints[-50:]
+                if confirmed:
+                    smiled = m.group(1)
                 break
+        if self._block is None:
+            self._settle(ts)
+        if smiled is not None and self._block is None and self._open_unnamed:
+            self._after_smiles.append((ts, smiled))
+        elif smiled is not None and self._block is not None:
+            self._pending_hints.append((ts, smiled, True, text))
 
         if TRAIT_POINTS.match(text):
             self._close_block()
@@ -536,8 +751,14 @@ class LogScanner:
                                "due": ts + (parse_duration(est) or 0.0),
                                "sexes_known": bool(A["sex"] or B["sex"])})
 
+    def settle_now(self, now: float):
+        """Live use: let unnamed examines whose 'smile after' window has passed be matched (wall clock)."""
+        if self._block is None:
+            self._settle(now)
+
     def finish(self):
         self._close_block()
+        self._settle(self._last_ts, force=True)
         for a in self.animals.values():
             a.pop("_key", None)
         return self
@@ -633,6 +854,32 @@ class AnimalHusbandry:
             self.scanner.feed(ts, text)
 
     # ---------------------------------------------------------------- records
+    def _legacy_unnamed_map(self) -> Dict[str, str]:
+        """Old positional unnamed ids ("unnamed:2") saved by earlier versions -> stable unnamed ids.
+
+        Worked out once, the first time the logs are read after the upgrade, and stored in animal_husbandry.json.
+        After that the stored map is used, so deleting old log files later never moves those edits to another animal.
+        A legacy id whose examine is no longer in the logs is not mapped (its edits simply stay unused)."""
+        keys = set(self.user.get("animals", {})) | set(self.user.get("manual", {})) | set(self.user.get("aliases", {})) \
+            | set(self.user["aliases"].values()) | set(self.user.get("removed", [])) | set(self.user.get("animal_herds", {}))
+        legacy = {k for k in keys if isinstance(k, str) and LEGACY_UNNAMED.match(k)}
+        if not legacy:
+            return {}
+        stored = self.user.get("legacy_unnamed")
+        if not isinstance(stored, dict):
+            if not self.loaded:
+                return {}
+            stored = {k: self.scanner.legacy_unnamed[k] for k in sorted(legacy) if k in self.scanner.legacy_unnamed}
+            self.user["legacy_unnamed"] = stored
+            self.save()
+        out = {}
+        for k in legacy:
+            if k in stored:
+                target = stored[k]
+                target = self.scanner.merges.get(target, target)
+                out[k] = self._resolve(target)
+        return out
+
     def _resolve(self, aid: str) -> str:
         seen = set()
         while aid in self.user["aliases"] and aid not in seen:
@@ -648,9 +895,19 @@ class AnimalHusbandry:
                 base[aid] = copy.deepcopy(a)
             for aid, a in self.user["manual"].items():
                 base[aid] = copy.deepcopy(a)
+            # legacy positional unnamed:N edits / merges / removals saved by earlier versions: map them to the
+            # matching stable unnamed id (when that id is not already used directly)
+            legacy_map = self._legacy_unnamed_map()
+
+            def _map_id(x: str) -> str:
+                return legacy_map.get(x, self.scanner.merges.get(x, x))
+
             # merges: fold merged records into the kept one
             for src, dst in list(self.user["aliases"].items()):
-                dst = self._resolve(dst)
+                src = _map_id(src)
+                dst = _map_id(self._resolve(dst))
+                if src == dst:
+                    continue
                 if src in base:
                     rec = base.pop(src)
                     if dst in base:
@@ -658,12 +915,19 @@ class AnimalHusbandry:
                     else:
                         rec["id"] = dst
                         base[dst] = rec
+
+            removed = {_map_id(x) for x in self.user["removed"]}
+            # collect user overlays for legacy unnamed:N ids whose stable id has no overlay yet
+            legacy_ov: Dict[str, dict] = {}
+            for old_id, target in legacy_map.items():
+                if old_id in self.user["animals"] and target not in self.user["animals"] and target not in legacy_ov:
+                    legacy_ov[target] = self.user["animals"][old_id]
             out = []
             changed = False
             for aid, a in base.items():
-                if aid in self.user["removed"]:
+                if aid in removed:
                     continue
-                ov = self.user["animals"].get(aid) or {}
+                ov = self.user["animals"].get(aid) or legacy_ov.get(aid) or {}
                 for k, v in ov.items():
                     if k == "tags":
                         a["tags"] = list(v)

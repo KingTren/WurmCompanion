@@ -6,6 +6,7 @@ Built-in rules (status of the wording):
 * Unique / dragon slain        - 'The venerable diseased black dragon has been slain.' (VERIFIED, one line in your logs)
 * Forge fire fading            - VERIFIED
 * You must rest                - VERIFIED
+* Moment of inspiration        - 'You have a moment of inspiration...' (VERIFIED, sample event log + events.py)
 * Custom                       - any regex you add
 """
 from __future__ import annotations
@@ -39,7 +40,11 @@ DEFAULT_RULES = [
     Rule("Unique / dragon slain", r"^The .+ has been slain\.$", "event", verified=True),
     Rule("Forge fire fading", r"^The fire within the forge(?: \(.*?\))? is starting to fade\.", "event", verified=True),
     Rule("You must rest", r"^You must rest\.$", "event", verified=True, enabled=False),
+    Rule("Moment of inspiration", r"^You have a moment of inspiration", "event", verified=True, cooldown=5),
 ]
+# Built-in rules added after the first release of the alerts file.  Each is added once to an existing alerts.json
+# (recorded in "added_defaults"), so a user who removes it does not get it back, and the user's own rules are untouched.
+LATER_DEFAULTS = ["Moment of inspiration"]
 
 
 @dataclass
@@ -55,6 +60,10 @@ class AlertRules:
         self.notify = notify or (lambda title, text, sound, popup: None)
         self.file = JsonFile(path, clock, every=0.0)
         d = self.file.load({}) if path else {}
+        if not isinstance(d, dict):
+            d = {}
+        self._had_file = bool(d.get("rules"))
+        self._added_defaults = [x for x in d.get("added_defaults", []) if isinstance(x, str)]
         self.rules: List[Rule] = []
         for r in d.get("rules", []):
             try:
@@ -65,13 +74,26 @@ class AlertRules:
         self.rules = [r for r in self.rules if "(UNVERIFIED wording)" not in r.name]
         if not self.rules:
             self.rules = [Rule(**asdict(r)) for r in DEFAULT_RULES]
+            self._added_defaults = list(LATER_DEFAULTS)
+        elif self._had_file:
+            changed = False
+            for dflt in DEFAULT_RULES:
+                if dflt.name not in LATER_DEFAULTS or dflt.name in self._added_defaults:
+                    continue
+                if not any(r.name == dflt.name for r in self.rules):
+                    self.rules.append(Rule(**asdict(dflt)))
+                self._added_defaults.append(dflt.name)
+                changed = True
+            if changed and path:
+                self.save()
         self.history: Deque[Fired] = collections.deque(maxlen=200)
         self._last = {}
         self._rx = {}
 
     def save(self):
         self.file.dirty = True
-        self.file.maybe_save(lambda: {"version": 1, "rules": [asdict(r) for r in self.rules]}, force=True)
+        self.file.maybe_save(lambda: {"version": 1, "rules": [asdict(r) for r in self.rules],
+                                      "added_defaults": list(self._added_defaults)}, force=True)
 
     def add(self, name: str, pattern: str, source: str = "event") -> Rule:
         re.compile(pattern)

@@ -27,6 +27,16 @@ class CompanionSettings:
     first_run_done: bool = False
     wurm_dir: str = ""                      # the Wurm folder (contains 'players')
     character: str = ""
+    # Several characters watched at the same time in this one window.  "character" is the one currently shown.
+    # An older settings.json without this list watches just "character" (see load()).
+    watched_characters: list = field(default_factory=list)
+    # Per-character alert sound: character -> preset key (classic, high_ping, low_double, triple_rise, soft_bell, custom)
+    # and, for "custom", character -> path of a .wav file.  Missing = the classic chime (single character) or an
+    # automatically assigned distinct preset (several characters watched).
+    character_sounds: dict = field(default_factory=dict)
+    character_sound_files: dict = field(default_factory=dict)
+    # Per-character accent colour: character -> colour key (teal, amber, violet, coral, sky, sage)
+    character_colors: dict = field(default_factory=dict)
     deed_file: str = ""                     # last deed plan export that was opened
     mute_sounds: bool = False               # no timer / alert sound at all
     tools_sound: bool = True                # sound for timers / log alerts
@@ -71,7 +81,20 @@ class CompanionSettings:
                     s.look_version = 3
         except (OSError, ValueError):
             pass
+        s.normalize_watched()
         return s
+
+    def normalize_watched(self) -> None:
+        """Keep watched_characters and character consistent: the shown character is always watched, names are unique."""
+        out: list = []
+        for n in self.watched_characters if isinstance(self.watched_characters, list) else []:
+            if isinstance(n, str) and n.strip() and n.strip().lower() not in [o.lower() for o in out]:
+                out.append(n.strip())
+        if self.character and self.character.lower() not in [o.lower() for o in out]:
+            out.insert(0, self.character)
+        if not self.character and out:
+            self.character = out[0]
+        self.watched_characters = out
 
     def save(self, path: str = "") -> None:
         path = path or settings_path()
