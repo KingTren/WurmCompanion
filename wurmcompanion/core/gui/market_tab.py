@@ -13,8 +13,20 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBo
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import theme
+from .map_tab import NoWheelCombo
 from ..tools.market import fmt_money
 from ..tools.trade_market import BASIS, BASIS_LABEL, KEY_UNIT, SIDES, UNITS, parse_user_money
+from ..tools.clusters import CLUSTERS, EPIC, NFI, SFI
+
+CLUSTER_CHOICES = (("", "All clusters"),
+                   (NFI, "NFI (%s)" % ", ".join(CLUSTERS[NFI])),
+                   (SFI, "SFI (%s)" % ", ".join(CLUSTERS[SFI])),
+                   (EPIC, "Epic (Elevation, Affliction, Desertion, Serenity)"))
+CLUSTER_TIP = ("Trade chat is shared by a whole cluster. Each Trade post is tagged with the cluster the character was on "
+               "at that time, from that character's own Event logs (the server named on login and after a portal).\n"
+               "NFI: %s (and Defiance).  SFI: %s (and Chaos, Guidance).\n"
+               "Posts from before the first server line in the Event logs are Unknown: they show under All clusters only."
+               % (", ".join(CLUSTERS[NFI]), ", ".join(CLUSTERS[SFI])))
 
 RANGES = (("7 days", 7), ("30 days", 30), ("All", 0))
 
@@ -54,6 +66,37 @@ def _sel_id(t: QTableWidget) -> str:
     return (it.data(Qt.UserRole) or "") if it else ""
 
 
+class ClusterCombo(NoWheelCombo):
+    """The Market tab's Cluster drop-down: ignores the mouse wheel, like the Map tab's Server drop-down."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        for key, label in CLUSTER_CHOICES:
+            self.addItem(label, key)
+        self.setToolTip(CLUSTER_TIP)
+
+
+def cluster_label(cluster: str) -> str:
+    return cluster or "Unknown"
+
+
+def cluster_status(tm) -> str:
+    c = tm.index.cluster_counts()
+    total = sum(c.values())
+    parts = ["%d NFI" % c.get(NFI, 0), "%d SFI" % c.get(SFI, 0)]
+    if c.get(EPIC):
+        parts.append("%d Epic" % c[EPIC])
+    txt = "%d Trade messages loaded from your Trade logs (%s" % (total, ", ".join(parts))
+    unk = c.get("", 0)
+    txt += ", %d unknown cluster)" % unk if unk else ")"
+    if unk:
+        txt += "  Unknown = no server line in that character's Event logs for that time; shown under All clusters only."
+    sel = tm.cluster_filter
+    if sel:
+        txt = "Cluster %s: %d posts.  " % (sel, c.get(sel, 0)) + txt
+    return txt
+
+
 def _card(title: str):
     f = QFrame(); f.setObjectName("statcard"); fl = QVBoxLayout(f)
     val = QLabel("-"); val.setObjectName("statvalue"); lab = QLabel(title); lab.setObjectName("statlabel")
@@ -87,6 +130,10 @@ class TradePricesPage(_Base):
         self.range = QComboBox(); self.range.addItems([r[0] for r in RANGES]); self.range.setCurrentIndex(1)
         self.range.currentIndexChanged.connect(lambda _: self.refresh(True))
         row.addWidget(self.range)
+        row.addWidget(QLabel("Cluster"))
+        self.cluster = ClusterCombo()
+        self.cluster.activated.connect(self._cluster_chosen)
+        row.addWidget(self.cluster)
         self.add_btn = QPushButton("+ Add to Cost Projector"); self.add_btn.clicked.connect(self._add_to_project)
         row.addWidget(self.add_btn)
         v.addLayout(row)
@@ -95,12 +142,12 @@ class TradePricesPage(_Base):
         v.addWidget(self.summary)
         self.status = _note("")
         v.addWidget(self.status)
-        self.table = _table(["When", "Side", "Speaker", "Price", "Unit", "Message"])
+        self.table = _table(["When", "Cluster", "Side", "Speaker", "Price", "Unit", "Message"])
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         h = self.table.horizontalHeader()
         h.setSectionResizeMode(QHeaderView.Interactive)
-        h.setSectionResizeMode(5, QHeaderView.Stretch)
-        for c, w in enumerate((120, 46, 110, 80, 64)):
+        h.setSectionResizeMode(6, QHeaderView.Stretch)
+        for c, w in enumerate((120, 62, 46, 110, 80, 64)):
             self.table.setColumnWidth(c, w)
         v.addWidget(self.table, 1)
         self._stamp = None
@@ -108,21 +155,32 @@ class TradePricesPage(_Base):
     def _days(self) -> int:
         return RANGES[self.range.currentIndex()][1]
 
+    def _cluster_chosen(self, i):
+        self.tm.set_cluster_filter(self.cluster.itemData(i) or "")
+        if self.market_tab is not None:
+            self.market_tab.refresh(True)
+        self.refresh(True)
+
     def refresh(self, force=False):
-        key = (self.search.text(), self.side.currentText(), self.range.currentIndex(), self.tm.index.stamp, len(self.tm.index))
+        key = (self.search.text(), self.side.currentText(), self.range.currentIndex(), self.tm.cluster_filter,
+               self.tm.index.stamp, len(self.tm.index))
         if not force and key == self._stamp:
             return
         self._stamp = key
+        i = self.cluster.findData(self.tm.cluster_filter)
+        if i >= 0 and i != self.cluster.currentIndex():
+            self.cluster.setCurrentIndex(i)
         term = self.search.text().strip()
-        total = len(self.tm.index)
-        self.status.setText("%d Trade messages loaded from your Trade logs." % total)
+        self.status.setText(cluster_status(self.tm))
         if len(term) < 2:
             self.summary.setText("Type an item to see its going rates.")
             self.table.setRowCount(0)
             return
-        rows = self.tm.index.search(term, self.side.currentText(), self._days())
+        rows = self.tm.index.search(term, self.side.currentText(), self._days(), cluster=self.tm.cluster_filter)
         st = self.tm.index.stats(rows)
-        parts = ["<b>%d</b> matching posts, <b>%d</b> with a price" % (len(rows), sum(1 for r in rows if r.price))]
+        parts = ["<b>%d</b> matching posts%s, <b>%d</b> with a price" % (
+            len(rows), " in %s" % self.tm.cluster_filter if self.tm.cluster_filter else "",
+            sum(1 for r in rows if r.price))]
         units = sorted({u for (_, u) in st}, key=lambda u: -sum(st[k]["count"] for k in st if k[1] == u))
         for u in units:
             cells = []
@@ -145,7 +203,8 @@ class TradePricesPage(_Base):
             price = _money(r.price) if r.price else "-"
             if r.price and r.how:
                 price += " (%s)" % r.how
-            vals = [time.strftime("%Y-%m-%d %H:%M", time.localtime(r.ts)), r.side or "-", r.speaker, price,
+            vals = [time.strftime("%Y-%m-%d %H:%M", time.localtime(r.ts)), cluster_label(r.cluster), r.side or "-",
+                    r.speaker, price,
                     KEY_UNIT.get(r.unit, r.unit) if r.price else "", r.text]
             for j, val in enumerate(vals):
                 self.table.setItem(i, j, _item(val))
@@ -174,7 +233,14 @@ class CostProjectorPage(_Base):
         top.addWidget(self.projects, 1)
         for text, fn in (("New", self._new), ("Rename", self._rename), ("Delete", self._delete)):
             b = QPushButton(text); b.clicked.connect(fn); top.addWidget(b)
+        top.addSpacing(16)
+        top.addWidget(QLabel("Cluster"))
+        self.cluster = ClusterCombo()
+        self.cluster.activated.connect(self._cluster_chosen)
+        top.addWidget(self.cluster)
         v.addLayout(top)
+        self.cluster_note = _note("")
+        v.addWidget(self.cluster_note)
         add = QHBoxLayout()
         self.item = QLineEdit(); self.item.setPlaceholderText("material, e.g. mortar")
         self.qty = QDoubleSpinBox(); self.qty.setRange(0, 1e9); self.qty.setDecimals(2); self.qty.setValue(1000)
@@ -305,11 +371,21 @@ class CostProjectorPage(_Base):
             self.tm.update_line(p.id, lid, **{key: value})
             self.refresh(True)
 
+    def _cluster_chosen(self, i):
+        self.tm.set_cluster_filter(self.cluster.itemData(i) or "")
+        self.refresh(True)
+
     def refresh(self, force=False):
-        key = (self.tm.stamp, self.tm.current_project, self.tm.index.stamp, len(self.tm.index))
+        key = (self.tm.stamp, self.tm.current_project, self.tm.cluster_filter, self.tm.index.stamp, len(self.tm.index))
         if not force and key == self._stamp:
             return
         self._stamp = key
+        i = self.cluster.findData(self.tm.cluster_filter)
+        if i >= 0 and i != self.cluster.currentIndex():
+            self.cluster.setCurrentIndex(i)
+        sel = self.tm.cluster_filter
+        self.cluster_note.setText(("Prices from %s Trade posts only.  " % sel if sel else "Prices from all clusters.  ")
+                                  + cluster_status(self.tm))
         if self.projects.count() != len(self.tm.projects):
             self.reload_projects(); return
         s = self.tm.project_summary()
@@ -370,7 +446,7 @@ class WatchlistPage(_Base):
         sp.addWidget(self.table)
         box = QWidget(); bv = QVBoxLayout(box); bv.setContentsMargins(0, 0, 0, 0)
         bv.addWidget(QLabel("Recent watchlist alerts"))
-        self.hits = _table(["When", "Keyword", "Side", "Price", "Speaker", "Message"])
+        self.hits = _table(["When", "Cluster", "Keyword", "Side", "Price", "Speaker", "Message"])
         self.hits.setEditTriggers(QTableWidget.NoEditTriggers)
         bv.addWidget(self.hits, 1)
         sp.addWidget(box)
@@ -441,7 +517,8 @@ class WatchlistPage(_Base):
             hits = list(reversed(self.tm.alerts))
             self.hits.setRowCount(len(hits))
             for i, a in enumerate(hits):
-                vals = [time.strftime("%Y-%m-%d %H:%M", time.localtime(a["ts"])), a["keyword"], a["side"] or "-",
+                vals = [time.strftime("%Y-%m-%d %H:%M", time.localtime(a["ts"])), cluster_label(a.get("cluster", "")),
+                        a["keyword"], a["side"] or "-",
                         _money(a["price"]), a["speaker"], a["text"]]
                 for j, val in enumerate(vals):
                     self.hits.setItem(i, j, _item(val))

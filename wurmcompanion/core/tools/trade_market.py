@@ -25,6 +25,8 @@ from ..events import LINE_RE
 from ..journal import CHAT_LINE, _SEG, _all_prices, _unit_of, _median, intent_of, quote_for, stamp_live
 from .market import fmt_money
 from .store import JsonFile
+from .clusters import (CLUSTER_NAME, EPIC, NFI, SFI, UNKNOWN, ServerTimeline, cluster_of_server,
+                       server_of_event)
 
 MAX_MSGS = 250000
 UNITS = ("per 1k", "each", "per 100", "per kg")
@@ -218,6 +220,7 @@ class Listing:
     speaker: str
     text: str                 # message without the speaker, server tag kept
     character: str = ""       # which watched character's log it came from (first seen)
+    cluster: str = ""         # NFI / SFI / Epic / '' (unknown: no Event-log server line for that time)
 
 
 @dataclass
@@ -231,6 +234,7 @@ class Match:
     how: str
     ql: Optional[float]
     text: str
+    cluster: str = ""         # NFI / SFI / Epic / '' (unknown)
 
 
 class TradeIndex:
@@ -239,7 +243,7 @@ class TradeIndex:
     def __init__(self):
         self.lock = threading.RLock()
         self.msgs: List[Listing] = []
-        self._keys: set = set()
+        self._keys: Dict[tuple, Listing] = {}
         self.stamp = 0.0
         self.files_read: List[str] = []
 
@@ -247,30 +251,46 @@ class TradeIndex:
     def key(ts: float, speaker: str, text: str):
         return (int(round(ts)), speaker.strip().lower(), " ".join(text.split()).lower())
 
-    def add(self, ts: float, speaker: str, text: str, character: str = "") -> bool:
+    def add(self, ts: float, speaker: str, text: str, character: str = "", cluster: str = "") -> bool:
+        """Add one post.  A post already known (the same post in another account's log) is not added again; if it had no
+        known cluster and this copy has one, it takes this copy's cluster.  Returns True when the post is new."""
         text = " ".join((text or "").split())
         if not text:
             return False
         k = self.key(ts, speaker, text)
         with self.lock:
-            if k in self._keys:
+            old = self._keys.get(k)
+            if old is not None:
+                if cluster and not old.cluster:
+                    old.cluster = cluster
+                    self.stamp = time.time()
                 return False
-            self._keys.add(k)
-            self.msgs.append(Listing(float(ts), speaker.strip(), text, character))
+            m = Listing(float(ts), speaker.strip(), text, character, cluster or UNKNOWN)
+            self._keys[k] = m
+            self.msgs.append(m)
             if len(self.msgs) > MAX_MSGS:
-                old = self.msgs[: len(self.msgs) - MAX_MSGS]
-                self.msgs = self.msgs[len(old):]
-                for o in old:
-                    self._keys.discard(self.key(o.ts, o.speaker, o.text))
+                gone = self.msgs[: len(self.msgs) - MAX_MSGS]
+                self.msgs = self.msgs[len(gone):]
+                for o in gone:
+                    self._keys.pop(self.key(o.ts, o.speaker, o.text), None)
             self.stamp = time.time()
         return True
+
+    def cluster_counts(self) -> Dict[str, int]:
+        """{cluster: number of posts}; unknown posts are counted under ''."""
+        out: Dict[str, int] = collections.defaultdict(int)
+        with self.lock:
+            for m in self.msgs:
+                out[m.cluster or UNKNOWN] += 1
+        return dict(out)
 
     def __len__(self):
         return len(self.msgs)
 
     # ------------------------------------------------------------ search
     def search(self, term: str, side: str = "All", days: int = 0, now: Optional[float] = None,
-               limit: int = 2000) -> List[Match]:
+               limit: int = 2000, cluster: str = "") -> List[Match]:
+        """cluster '' = all clusters (NFI, SFI, Epic and unknown); 'NFI' / 'SFI' / 'Epic' = only posts tagged with it."""
         term = (term or "").strip()
         if len(term) < 2:
             return []
@@ -283,6 +303,8 @@ class TradeIndex:
         for m in msgs:
             if m.ts < since:
                 continue
+            if cluster and m.cluster != cluster:
+                continue
             form = mentions(m.text, term)
             if not form:
                 continue
@@ -291,7 +313,7 @@ class TradeIndex:
                 continue
             q = quote_for_item(m.text, form)
             out.append(Match(m.ts, m.speaker, s, q.get("norm"), q.get("unit") or "", q.get("raw") or "", q.get("how") or "",
-                             q.get("ql"), m.text))
+                             q.get("ql"), m.text, m.cluster))
         out.sort(key=lambda r: -r.ts)
         return out[:limit]
 
@@ -409,6 +431,8 @@ class TradeMarket:
         self.projects: List[CostProject] = []
         self.watchlist: List[WatchRule] = []
         self.current_project = ""
+        self.cluster_filter = ""               # Market tab Cluster selector: '' = all clusters, or NFI / SFI / Epic
+        self.timelines: Dict[str, ServerTimeline] = {}     # character (lower case) -> that character's own server timeline
         self.stamp = 0.0
         self._seen_live: "collections.OrderedDict[tuple, float]" = collections.OrderedDict()
         self._partial: Dict[str, Tuple[float, str, List[str], float]] = {}     # character -> message still being wrapped
@@ -428,14 +452,49 @@ class TradeMarket:
             except TypeError:
                 pass
         self.current_project = (d or {}).get("current_project", "") or (self.projects[0].id if self.projects else "")
+        cf = (d or {}).get("cluster_filter", "") or ""
+        self.cluster_filter = cf if cf in (NFI, SFI, EPIC) else ""
 
     # ------------------------------------------------------------ persistence
     def save(self):
         if self.file.path:
-            self.file.save({"version": 1, "current_project": self.current_project,
+            self.file.save({"version": 1, "current_project": self.current_project, "cluster_filter": self.cluster_filter,
                             "projects": [asdict(p) for p in self.projects],
                             "watchlist": [asdict(w) for w in self.watchlist]})
         self.stamp = time.time()
+
+    # ------------------------------------------------------------ clusters
+    def set_cluster_filter(self, cluster: str):
+        cluster = cluster if cluster in (NFI, SFI, EPIC) else ""
+        if cluster != self.cluster_filter:
+            self.cluster_filter = cluster
+            self.save()
+
+    def timeline(self, character: str) -> ServerTimeline:
+        key = (character or "").strip().lower()
+        with self._lock:
+            tl = self.timelines.get(key)
+            if tl is None:
+                tl = self.timelines[key] = ServerTimeline()
+            return tl
+
+    def cluster_at(self, character: str, ts: float) -> str:
+        """Cluster this character was on at the given time, from that character's own Event logs only ('' = unknown)."""
+        return self.timeline(character).cluster_at(ts)
+
+    def note_event_line(self, character: str, text: str, hms=None, now: Optional[float] = None) -> str:
+        """A live Event-log line of this character.  When it names the server, the character's timeline gets it, so the
+        Trade posts that follow are tagged with the new cluster.  Returns the server name or ''."""
+        srv = server_of_event(text)
+        if not srv:
+            return ""
+        now = now if now is not None else self.clock()
+        self.timeline(character).add(stamp_live(hms, now), srv)
+        self.stamp = time.time()
+        return srv
+
+    def current_cluster(self, character: str) -> str:
+        return cluster_of_server(self.timeline(character).current_server)
 
     # ------------------------------------------------------------ projects
     def project(self, pid: str = "") -> Optional[CostProject]:
@@ -495,16 +554,18 @@ class TradeMarket:
 
     def detect_unit(self, item: str) -> str:
         """The unit most Trade quotes for this item use (per 1k for bulk goods, each for single items)."""
-        rows = [r for r in self.index.search(item) if r.price]
+        rows = [r for r in self.index.search(item, cluster=self.cluster_filter) if r.price]
         if not rows:
             return "per 1k" if _BULK_WORD.search(item or "") else "each"
         c = collections.Counter(r.unit or "piece" for r in rows)
         return KEY_UNIT.get(c.most_common(1)[0][0], "each")
 
-    def price_line(self, ln: ProjectLine, days: int = 0) -> dict:
-        """Low / projected / high unit price and line totals for one project line."""
+    def price_line(self, ln: ProjectLine, days: int = 0, cluster: Optional[str] = None) -> dict:
+        """Low / projected / high unit price and line totals for one project line.  cluster None = the selected
+        Market cluster filter ('' = all clusters)."""
+        cluster = self.cluster_filter if cluster is None else cluster
         key = UNIT_KEY.get(ln.unit, "piece")
-        rows = [r for r in self.index.search(ln.item, days=days) if r.price and (r.unit or "piece") == key]
+        rows = [r for r in self.index.search(ln.item, days=days, cluster=cluster) if r.price and (r.unit or "piece") == key]
         st = TradeIndex.stats(rows)
         wts, wtb = st.get(("WTS", key)), st.get(("WTB", key))
         side_stats = wtb if ln.basis == "wtb_median" else wts
@@ -538,13 +599,13 @@ class TradeMarket:
                 "low": tot(low), "proj": tot(proj), "high": tot(high), "priced": proj is not None,
                 "wts": wts, "wtb": wtb}
 
-    def project_summary(self, pid: str = "") -> dict:
+    def project_summary(self, pid: str = "", cluster: Optional[str] = None) -> dict:
         p = self.project(pid)
         out = {"name": p.name if p else "", "low": 0, "proj": 0, "high": 0, "unpriced": 0, "lines": []}
         if not p:
             return out
         for ln in p.lines:
-            r = self.price_line(ln)
+            r = self.price_line(ln, cluster=cluster)
             out["lines"].append((ln, r))
             if not r["priced"]:
                 out["unpriced"] += 1
@@ -560,6 +621,8 @@ class TradeMarket:
             return ""
         m = lambda v: fmt_money(v) if v is not None else "-"
         out = ["Cost projection: %s" % s["name"]]
+        if self.cluster_filter:
+            out[0] += " (%s prices)" % self.cluster_filter
         for ln, r in s["lines"]:
             out.append("- %s x%g (%s): %s %s -> %s%s" % (
                 ln.item, ln.qty, ln.unit, m(r["unit_proj"]), ln.unit, m(r["proj"]),
@@ -610,16 +673,21 @@ class TradeMarket:
 
     # ------------------------------------------------------------ log input
     def backfill(self, log_dir: str, character: str = "") -> int:
-        """Read every Trade.*.txt of one character's log folder (read-only).  Returns new messages added."""
+        """Read every Trade.*.txt of one character's log folder (read-only).  Returns new messages added.
+        Each post is tagged with the cluster this character was on at that time, from this character's own
+        _Event.*.txt logs in the same folder."""
         if not log_dir or not os.path.isdir(log_dir):
             return 0
+        tl = self.timeline(character)
+        tl.read_logs(log_dir)
         n = 0
         for path in sorted(glob.glob(os.path.join(log_dir, "Trade.*.txt"))):
             for ts, speaker, text in iter_trade_file(path):
-                if self.index.add(ts, speaker, text, character):
+                if self.index.add(ts, speaker, text, character, tl.cluster_at(ts)):
                     n += 1
             self.index.files_read.append(path)
         self.index.stamp = time.time()
+        self.stamp = time.time()
         return n
 
     def _flush_partial(self, character: str) -> List[Tuple[float, str, str]]:
@@ -657,7 +725,7 @@ class TradeMarket:
         return out
 
     def _live_message(self, character: str, ts: float, speaker: str, text: str, now: float) -> List[Tuple[str, str, str]]:
-        self.index.add(ts, speaker, text, character)
+        self.index.add(ts, speaker, text, character, self.cluster_at(character, ts))
         k = TradeIndex.key(ts, speaker, text)
         for old, t in list(self._seen_live.items()):
             if now - t > 6 * 3600:
@@ -673,7 +741,8 @@ class TradeMarket:
                 body = "%s%s\n%s" % (fmt_money(price), "", body)
             res.append((title, body, character, w.sound, w.popup))
             self.alerts.append({"ts": ts, "keyword": w.keyword, "speaker": speaker, "text": text, "side": side,
-                                "price": price, "character": character})
+                                "price": price, "character": character,
+                                "cluster": self.cluster_at(character, ts)})
             del self.alerts[:-200]
         self.stamp = time.time()
         return res

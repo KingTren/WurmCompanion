@@ -430,6 +430,11 @@ class CompanionController:
             b.animal_husbandry.feed(ev)
         except Exception:
             pass
+        if getattr(ev, "source", "") == "event":
+            try:                                  # server lines: which cluster this character's Trade posts belong to
+                self.trade_market.note_event_line(b.name, ev.text, getattr(ev, "hms", None))
+            except Exception:
+                pass
         if getattr(ev, "source", "") == "chan:Trade":
             try:
                 d = getattr(ev, "data", None) or {}

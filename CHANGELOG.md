@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.8.3
+
+- Market: a Cluster drop-down on Trade & Prices and on the Cost Projector (one shared choice, remembered between
+  starts): All clusters, NFI (Cadence, Harmony, Melody), SFI (Independence, Deliverance, Exodus, Celebration, Pristine,
+  Release, Xanadu) or Epic. Trade chat is shared by a whole cluster, so a character that travels between the Northern
+  and Southern Freedom Isles used to have both clusters' prices mixed together.
+- Each Trade post is now tagged with the cluster the character was on at that time. Wurm names the server in the
+  character's own Event log on every login, reconnect and portal trip ("... You are on <server> ..." and the
+  "Welcome back" line), so every Trade post is matched by time against that same character's Event logs. With several
+  characters watched, each character's Trade logs are only matched against its own Event logs.
+- Trade & Prices has a Cluster column, and the line under the search shows how many posts are NFI, SFI and Unknown.
+  Posts from a time with no server line in the Event logs (for example when old Event logs were deleted) are Unknown:
+  they stay visible under All clusters and are left out of NFI and SFI.
+- The Cost Projector uses the prices of the selected cluster only. The Cluster drop-downs ignore the mouse wheel.
+- Watchlist: alerts still fire for Trade posts from every cluster, and the recent alerts list shows each post's cluster.
+
 ## 2.8.2
 
 - Map: the Server drop-down moved from the "Map source" section near the bottom of the Map sidebar to the top, right
