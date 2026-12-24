@@ -17,7 +17,8 @@ from ... import TITLE, __version__
 
 def open_release_page(url: str) -> None:
     if url.startswith("https://github.com/%s/" % updater.REPO):
-        QDesktopServices.openUrl(QUrl(url))
+        from ..openurl import open_url
+        open_url(url)
 
 
 class UpdateController(QObject):

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.2
+
+- Map: the Server drop-down moved from the "Map source" section near the bottom of the Map sidebar to the top, right
+  under the map title, so you can switch servers without scrolling down. "Data from" stays in "Map source".
+  The Server drop-down still ignores the mouse wheel, so scrolling the sidebar cannot change the server by accident.
+- Map, My deed plan: Open in Yaga, Go to deed and the Nudge buttons used to be greyed out until the deed plan was lined up,
+  but they look the same as active buttons, so clicking them seemed to do nothing. Once a deed plan export is loaded they
+  can now be clicked, and if the plan is not lined up yet the panel says to press Line up... first.
+- Linux: Open in Yaga (and the release page link in the update dialog) now starts the browser with the system library
+  path. In the packaged Linux download the app's own bundled libraries were passed on to xdg-open and the browser, which
+  could stop the link from opening without any message.
+
 ## 2.8.1
 
 - New: a Linux download. Each release now also has `WurmCompanion-linux-x86_64.tar.gz` (64-bit x86 Linux, built on

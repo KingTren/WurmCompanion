@@ -152,3 +152,27 @@ def test_progress_and_big_button_while_downloading(tmp_path, app, monkeypatch):
     gate.set()
     assert wait_for(app, lambda: not t._refreshing)
     assert t.empty_btn.text() == "Try again" and t.b_refresh_top.isEnabled()
+
+def test_server_selector_is_at_top_of_map_sidebar(tmp_path, app):
+    """2.8.2: the Server drop-down sits right under the map title, so changing server needs no scrolling."""
+    from wurmcompanion.core.gui.map_tab import MapTab
+    t = MapTab(cache_dir=str(tmp_path), load_base=False)
+    t.resize(1000, 560); t.show(); pump(app, 5)
+    lay = t.side.layout()
+    items = [lay.itemAt(i).widget() for i in range(lay.count())]
+    assert items[0] is t.title
+    assert items[1] is t.server_section
+    assert t.server_section.isAncestorOf(t.server_box)
+    # The Server control comes before every other sidebar control.
+    assert items.index(t.server_section) < items.index(t.b_refresh_top)
+    # It is not in the old "Map source" section at the bottom any more.
+    source_section = t.source_box.parentWidget()
+    assert not source_section.isAncestorOf(t.server_box)
+    # And it is visible in the sidebar viewport without scrolling.
+    assert t.side_scroll.verticalScrollBar().value() == 0
+    top = t.server_box.mapTo(t.side_scroll.viewport(), t.server_box.rect().topLeft()).y()
+    bottom = t.server_box.mapTo(t.side_scroll.viewport(), t.server_box.rect().bottomRight()).y()
+    assert 0 <= top and bottom <= t.side_scroll.viewport().height()
+    # Choosing a server from the moved drop-down still switches the map.
+    t.server_box.textActivated.emit("Harmony")
+    assert t.spec.name == "Harmony" and t.title.text() == "Harmony"

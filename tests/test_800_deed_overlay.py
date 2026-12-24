@@ -177,7 +177,7 @@ def test_map_tab_line_up_with_a_link_and_reuse_it_for_a_new_export(tmp_path, app
     _write(str(wurm / "deed.Oak_Hollow.20261201.1200.MAP"), _plan_xml(12, 12, (2, 3, 8, 7), token=(4, 5), walls={(3, 3)}))
     t = _tab(tmp_path, wurm)
     assert t.dp_plan is not None and t.dp_plan.name == "Oak_Hollow"
-    assert "Not lined up" in t.dp_status.text() and not t.b_dp_goto.isEnabled()
+    assert "Not lined up" in t.dp_status.text() and t.dp_placement is None
     seen = {}
 
     def ask(dlg):

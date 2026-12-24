@@ -29,6 +29,7 @@ from .. import paths as _paths
 from ..events import Event, Kind, range_pole_offset
 from ..worldmap import basemap
 from ..worldmap import deedoverlay as dov
+from ..openurl import open_url
 from ..worldmap.coords import source_pages, DEFAULT_SERVER, SERVERS, ServerSpec, clamp_zoom, format_xy, grid_label, parse_xy
 from ..worldmap.nodes import FileNodeProvider, LogOreProvider, Node, NodeProvider, ore_color, registered_providers
 from ..worldmap.stamp import Stamper
@@ -569,6 +570,16 @@ class MapTab(QWidget):
         sv = QVBoxLayout(self.side); sv.setContentsMargins(0, 0, 0, 0); sv.setSpacing(12)
         self.title = QLabel(self.spec.name); self.title.setObjectName("maptitle"); self.title.setAlignment(Qt.AlignCenter)
         sv.addWidget(self.title)
+
+        svr = QFrame(); svrl = QVBoxLayout(svr); svrl.setContentsMargins(8, 6, 8, 6); svrl.setSpacing(3)
+        self.server_box = NoWheelCombo(); self.server_box.addItems(list(SERVERS))
+        self.server_box.setCurrentText(self.spec.name)
+        self.server_box.setToolTip("Choose which server's map to show")
+        self.server_box.textActivated.connect(self.set_server)          # only a real click/choice, never a wheel or programmatic change
+        svrl.addWidget(self.server_box)
+        self.server_section = self._section("Server", svr)
+        sv.addWidget(self.server_section)
+
         self.b_refresh_top = QPushButton("Refresh map data"); self.b_refresh_top.setObjectName("mapchip2")
         self.b_refresh_top.setToolTip("Download the community map data and images again")
         self.b_refresh_top.clicked.connect(self.refresh_clicked)
@@ -640,14 +651,11 @@ class MapTab(QWidget):
         sv.addWidget(self._section("Tile stamp (prospect / analyse)", self._build_stamp_panel()))
 
         so = QFrame(); sol = QVBoxLayout(so); sol.setContentsMargins(8, 6, 8, 6); sol.setSpacing(3)
-        self.server_box = NoWheelCombo(); self.server_box.addItems(list(SERVERS))
-        self.server_box.setCurrentText(self.spec.name)
-        self.server_box.textActivated.connect(self.set_server)          # only a real click/choice, never a wheel or programmatic change
         self.source_box = NoWheelCombo()
         self._fill_sources()
         self.source_box.activated.connect(lambda i: self.set_source(self.source_box.itemData(i)))
-        for lbl, w in (("Server", self.server_box), ("Data from", self.source_box)):
-            r = QHBoxLayout(); r.setSpacing(4); l = QLabel(lbl); l.setFixedWidth(58); r.addWidget(l); r.addWidget(w, 1); sol.addLayout(r)
+        lbl, w = "Data from", self.source_box
+        r = QHBoxLayout(); r.setSpacing(4); l = QLabel(lbl); l.setFixedWidth(58); r.addWidget(l); r.addWidget(w, 1); sol.addLayout(r)
         sv.addWidget(self._section("Map source", so))
 
         to = QFrame(); tol = QVBoxLayout(to); tol.setContentsMargins(8, 6, 8, 6); tol.setSpacing(4)
@@ -1355,7 +1363,9 @@ class MapTab(QWidget):
         r1.addWidget(self.b_dp_align); r1.addWidget(self.b_dp_file); v.addLayout(r1)
         r2 = QHBoxLayout(); r2.setSpacing(4)
         self.b_dp_goto = QPushButton("Go to deed"); self.b_dp_goto.clicked.connect(self.dp_goto)
+        self.b_dp_goto.setToolTip("Zoom to the deed"); self.b_dp_goto.setProperty("baseTip", "Zoom to the deed")
         self.b_dp_yaga = QPushButton("Open in Yaga"); self.b_dp_yaga.setToolTip("Open the community map in your browser at the token")
+        self.b_dp_yaga.setProperty("baseTip", self.b_dp_yaga.toolTip())
         self.b_dp_yaga.clicked.connect(self.dp_open_yaga)
         r2.addWidget(self.b_dp_goto); r2.addWidget(self.b_dp_yaga); v.addLayout(r2)
         r3 = QHBoxLayout(); r3.setSpacing(2)
@@ -1363,6 +1373,7 @@ class MapTab(QWidget):
         self.dp_nudge_btns = []
         for txt, dx, dy, tip in (("W", -1, 0, "west"), ("N", 0, -1, "north"), ("S", 0, 1, "south"), ("E", 1, 0, "east")):
             b = QPushButton(txt); b.setFixedWidth(26); b.setToolTip("Move the overlay one tile %s" % tip)
+            b.setProperty("baseTip", b.toolTip())
             b.clicked.connect(lambda _c=False, a=dx, c=dy: self.dp_nudge(a, c))
             r3.addWidget(b); self.dp_nudge_btns.append(b)
         v.addLayout(r3)
@@ -1443,8 +1454,12 @@ class MapTab(QWidget):
         al = self.dp_alignment()
         self.dp_placement = dov.place(plan, al) if plan is not None and al is not None else None
         has = self.dp_placement is not None
+        # Enabled as soon as an export is loaded: a click before the plan is lined up says what to do (Line up...) instead of
+        # doing nothing, because these buttons look the same whether they are enabled or not.
         for b in (self.b_dp_goto, self.b_dp_yaga, *self.dp_nudge_btns):
-            b.setEnabled(has)
+            b.setEnabled(plan is not None)
+            b.setToolTip(b.property("baseTip") if has else
+                         ("Line up the deed plan first (Line up...)" if plan is not None else "Choose a deed plan export first (File...)"))
         self.b_dp_align.setEnabled(plan is not None)
         if plan is None:
             self.dp_status.setText(self.dp_error or "No deed plan export found. Export your deed plan in the game "
@@ -1557,7 +1572,20 @@ class MapTab(QWidget):
         self.dp_goto()
         return True
 
+    def _dp_needs_line_up(self) -> bool:
+        """True (and says so in the panel) when the deed plan is not lined up on this server yet."""
+        if self.dp_placement is not None:
+            return False
+        if self.dp_plan is None:
+            self.dp_status.setText("No deed plan export chosen. Choose one with File...")
+        else:
+            self.dp_status.setText("%s\nNot lined up yet. Press Line up... to place it on the map, then use this button."
+                                   % os.path.basename(self.dp_plan.path))
+        return True
+
     def dp_nudge(self, dx: int, dy: int):
+        if self._dp_needs_line_up():
+            return
         al = self.dp_alignment()
         if al is None:
             return
@@ -1572,6 +1600,8 @@ class MapTab(QWidget):
         self._dp_redraw()
 
     def dp_goto(self):
+        if self._dp_needs_line_up():
+            return
         if self.dp_placement is None or self.dp_plan is None:
             return
         l, t, w, h = self.dp_placement.deed_rect(self.dp_plan)
@@ -1586,9 +1616,11 @@ class MapTab(QWidget):
         return dov.map_link(self.spec.name, a.world_x, a.world_y)
 
     def dp_open_yaga(self):
+        if self._dp_needs_line_up():
+            return
         url = self.dp_yaga_url()
-        if url:
-            QDesktopServices.openUrl(QUrl(url))
+        if url and not open_url(url):
+            self.tool_status.setText("Could not open the browser. The link is %s" % url)
 
     def _dp_file_menu(self):
         menu = QMenu(self)
