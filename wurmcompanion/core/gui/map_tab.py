@@ -1184,7 +1184,7 @@ class MapTab(QWidget):
                                    "fetches them and keeps them on this %s (%s%smap). "
                                    "Nothing from the game is read or sent."
                                    % (" and ".join(need), _paths.app_name(), hosts, "Mac" if _paths.is_mac() else "PC",
-                                      _paths.data_dir_text(), "/" if _paths.is_mac() else "\\"))
+                                      _paths.data_dir_text(), "/" if _paths.uses_slash() else "\\"))
             busy = self._refreshing
             self.empty_btn.setEnabled(not busy)
             self.empty_btn.setText("Downloading..." if busy else ("Try again" if self._last_errors else "Download map data"))

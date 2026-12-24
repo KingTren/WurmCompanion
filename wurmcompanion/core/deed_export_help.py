@@ -12,7 +12,7 @@ FILENAME = "deed.<Deed_Name>.YYYYMMDD.HHMM.MAP"
 
 WHERE = (
     "Wurm saves it in your Wurm folder as %s "
-    "(for example %s)." % (FILENAME, paths.wurm_folder_example() + ("/" if paths.is_mac() else "\\"))
+    "(for example %s)." % (FILENAME, paths.wurm_folder_example() + ("/" if paths.uses_slash() else "\\"))
 )
 
 HOWTO = "How to export your deed plan from Wurm Online:\n\n%s\n\n%s" % (STEPS, WHERE)

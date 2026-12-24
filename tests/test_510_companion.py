@@ -221,9 +221,12 @@ def test_settings_path_is_wurmcompanion_appdata(tmp_path, monkeypatch):
     from wurmcompanion import settings as st
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path)); monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     p = st.settings_path()
     if sys.platform == "darwin":
         assert p == str(tmp_path / "Library" / "Application Support" / "WurmCompanion" / "settings.json")
+    elif sys.platform.startswith("linux"):
+        assert p == str(tmp_path / ".config" / "WurmCompanion" / "settings.json")
     else:
         assert p == str(tmp_path / "WurmCompanion" / "settings.json")
     s = st.CompanionSettings(); s.wurm_dir = "X"; s.save()

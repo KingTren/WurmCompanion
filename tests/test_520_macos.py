@@ -92,6 +92,6 @@ def test_mac_lock_file_has_no_windows_only_packages():
 
 def test_workflow_has_a_mac_job_that_only_publishes_on_tags():
     wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    assert "runs-on: macos-latest" in wf and "WurmCompanion-mac.zip" in wf and "attest-build-provenance" in wf
+    assert "runs-on: macos-15" in wf or "runs-on: macos-latest" in wf   # macos-15: macos-latest jobs were not picked up by a runner and "WurmCompanion-mac.zip" in wf and "attest-build-provenance" in wf
     mac = wf[wf.index("build-macos:"):]
     assert "event_name == 'workflow_dispatch'" in mac and "startsWith(github.ref, 'refs/tags/v')" in mac

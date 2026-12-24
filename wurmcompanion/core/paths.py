@@ -28,10 +28,23 @@ def is_mac() -> bool:
     return sys.platform == "darwin"
 
 
+def is_linux() -> bool:
+    return sys.platform.startswith("linux")
+
+
+def uses_slash() -> bool:
+    """macOS and Linux write paths with '/'; Windows with '\\'."""
+    return is_mac() or is_linux()
+
+
 def user_data_base() -> str:
-    """Folder that holds the app's own data folder: %APPDATA% on Windows, ~/Library/Application Support on macOS."""
+    """Folder that holds the app's own data folder: %APPDATA% on Windows, ~/Library/Application Support on macOS,
+    $XDG_CONFIG_HOME (or ~/.config) on Linux."""
     if sys.platform == "darwin":
         return os.path.join(os.path.expanduser("~"), "Library", "Application Support")
+    if is_linux():
+        xdg = os.environ.get("XDG_CONFIG_HOME", "")
+        return xdg if xdg and os.path.isabs(xdg) else os.path.join(os.path.expanduser("~"), ".config")
     return os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
 
 
@@ -39,20 +52,24 @@ def data_dir_text() -> str:
     """The app's data folder as written in messages, right for this operating system."""
     if sys.platform == "darwin":
         return "~/Library/Application Support/%s" % APP_NAME
+    if is_linux():
+        return "~/.config/%s" % APP_NAME
     return "%%APPDATA%%\\%s" % APP_NAME
 
 
 def wurm_folder_example() -> str:
     """An example of where the Wurm folder (the one that contains 'players') usually is."""
-    return "~/wurm" if sys.platform == "darwin" else "C:\\Users\\<you>\\wurm"
+    return "~/wurm" if uses_slash() else "C:\\Users\\<you>\\wurm"
 
 
 def os_name() -> str:
-    return "macOS" if sys.platform == "darwin" else "Windows"
+    if sys.platform == "darwin":
+        return "macOS"
+    return "Linux" if is_linux() else "Windows"
 
 
 def notification_name() -> str:
-    return "system" if sys.platform == "darwin" else "Windows"
+    return "system" if uses_slash() else "Windows"
 
 
 def user_data_dir() -> str:

@@ -120,6 +120,9 @@ class UpdateDialog(QDialog):
                    "this program and restarts it. Nothing is installed until you click it.")
         elif os.sys.platform == "darwin":
             how = "On a Mac the new version is installed by hand: open the release page and download WurmCompanion-mac.zip."
+        elif os.sys.platform.startswith("linux"):
+            how = ("On Linux the new version is installed by hand: open the release page and download "
+                   "WurmCompanion-linux-x86_64.tar.gz.")
         elif not getattr(os.sys, "frozen", False):
             how = "This copy runs from source, so it never replaces itself. Get the new version from the release page."
         else:

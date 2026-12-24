@@ -27,11 +27,30 @@ by GitHub Actions from this source, and has the same SHA-256 checksum and build 
 The Mac version keeps its settings and cached data in `~/Library/Application Support/WurmCompanion/`. Please report
 anything odd as a GitHub issue.
 
+### Linux
+
+The Linux download is `WurmCompanion-linux-x86_64.tar.gz`, for 64-bit x86 Linux (built on Ubuntu 22.04, so it needs
+glibc 2.35 or newer, for example Ubuntu 22.04 or later, Debian 12 or later, Fedora 36 or later).
+
+1. Extract it: `tar -xzf WurmCompanion-linux-x86_64.tar.gz`. This creates a `WurmCompanion` folder.
+2. Start it: `./WurmCompanion/WurmCompanion`. Keep the folder together; the program needs the `_internal` folder next to it.
+3. If it does not start because a library is missing, install the usual Qt / X11 libraries of your distribution, for example
+   `libgl1`, `libegl1`, `libxkbcommon-x11-0` and `libxcb-cursor0` on Debian or Ubuntu.
+4. If it does not find your Wurm folder by itself, open **Settings > Log source**, press **Browse...** and choose the folder
+   that contains `players` (often `~/wurm`). Auto-detect also checks `~/.wurm`, Steam libraries (including Flatpak Steam)
+   and the Proton prefix Steam uses when it runs the Windows client.
+
+Alert sounds play through `pw-play`, `paplay` or `aplay`, whichever is installed. The Linux version keeps its settings and
+cached data in `~/.config/WurmCompanion/`.
+
+On Linux with another processor (for example ARM), or if the download does not run on your distribution, run Wurm Companion
+from source (see below).
+
 ## Is it safe?
 
 - **It only reads files.** Wurm Companion reads Wurm's own log files and the deed plan text files the game exports. It also
-  keeps its own settings and cached data in `%APPDATA%\WurmCompanion\` on Windows or
-  `~/Library/Application Support/WurmCompanion/` on a Mac.
+  keeps its own settings and cached data in `%APPDATA%\WurmCompanion\` on Windows,
+  `~/Library/Application Support/WurmCompanion/` on a Mac, or `~/.config/WurmCompanion/` on Linux.
 - **It never touches the game.** It never sends a key press, mouse move or click to Wurm, never reads the screen, and never
   reads the game's memory. It installs nothing: the exe is a single file, and you can delete it to remove the program.
 - **Network access is limited to public Wurm information and this project's GitHub releases.** It contacts only these public addresses, and sends nothing
@@ -148,6 +167,12 @@ macOS (Apple Silicon), Python 3.12:
     .venv/bin/pip install -r requirements.txt
     .venv/bin/python -m wurmcompanion
 
+Linux, Python 3.11 or newer (needs the Qt / X11 libraries named in the Linux section above):
+
+    python3 -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    .venv/bin/python -m wurmcompanion
+
 ## Tests
 
     .venv\Scripts\pip install pytest
@@ -162,7 +187,7 @@ module docstrings are stripped. `WurmCompanion.exe --selftest report.txt` opens 
 forbidden input / screen-reading packages are loaded or bundled.
 
 The macOS app is built by the GitHub Actions workflow with `wurmcompanion-mac.spec` (PyInstaller, a windowed
-`WurmCompanion.app`, Apple Silicon / arm64 only, ad-hoc signed but not notarized). `scripts/make_icon.py` also writes the
+`WurmCompanion.app`, Apple Silicon / arm64 only, ad-hoc signed but not notarized). The Linux download is built the same way with `wurmcompanion-linux.spec` (a folder, packed as a tarball). `scripts/make_icon.py` also writes the
 `icon.icns` for it.
 
 ## Layout

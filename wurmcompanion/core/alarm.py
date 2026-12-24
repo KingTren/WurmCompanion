@@ -1,4 +1,4 @@
-"""Loud alert sound (Windows: winsound; macOS: one system sound via afplay; elsewhere a no-op).  Runs in a daemon thread so it never blocks the caller.
+"""Loud alert sound (Windows: winsound; macOS: one system sound via afplay; Linux: pw-play, paplay or aplay; elsewhere a no-op).  Runs in a daemon thread so it never blocks the caller.
 
 Safety rules: a GLOBAL MUTE (``set_muted`` / the "Mute all sounds" setting / env ``WC_MUTE=1``) silences every real sound
 and system toast; it is always on under pytest and for ``--screenshot`` / ``--selftest`` runs, so tests and self-tests never beep.
@@ -79,6 +79,8 @@ def play_alarm(pattern=PATTERN, beep=None) -> threading.Thread:
                         p.wait(timeout=MAX_MS / 1000.0)
                     except Exception:
                         p.kill()
+            elif sys.platform.startswith("linux"):
+                _linux_play_pattern(pattern)
             else:
                 time.sleep(0)
         except Exception:
@@ -88,6 +90,76 @@ def play_alarm(pattern=PATTERN, beep=None) -> threading.Thread:
         _active = t
     t.start()
     return t
+
+
+# ------------------------------------------------------------------ Linux
+def _linux_players():
+    """Command lines that play a .wav file on Linux, in order of preference (whichever is installed)."""
+    import shutil
+    out = []
+    for exe, args in (("pw-play", []), ("paplay", []), ("aplay", ["-q"])):
+        path = shutil.which(exe)
+        if path:
+            out.append([path] + args)
+    return out
+
+
+def _linux_play_file(path: str) -> bool:
+    import subprocess
+    for cmd in _linux_players():
+        try:
+            p = subprocess.Popen(cmd + [path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+        except OSError:
+            continue
+        try:
+            rc = p.wait(timeout=MAX_MS / 1000.0 + 1.0)
+        except Exception:
+            p.kill()
+            return True
+        if rc == 0:
+            return True
+    return False
+
+
+def _pattern_wav(pattern) -> bytes:
+    """A 16-bit mono WAV of a (Hz, ms) pattern; frequencies under 100 Hz are short pauses."""
+    import io
+    import math
+    import struct
+    import wave
+    rate = 22050
+    frames = bytearray()
+    for hz, ms in pattern:
+        n = int(rate * max(0, ms) / 1000.0)
+        for i in range(n):
+            if hz < 100:
+                v = 0
+            else:
+                fade = min(1.0, i / 200.0, (n - i) / 200.0)
+                v = int(12000 * fade * math.sin(2 * math.pi * hz * i / rate))
+            frames += struct.pack("<h", v)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(bytes(frames))
+    return buf.getvalue()
+
+
+def _linux_play_pattern(pattern) -> bool:
+    """Play a tone pattern through pw-play / paplay / aplay.  Silent (False) when no player is installed."""
+    import tempfile
+    if not _linux_players() or muted():
+        return False
+    fd, path = tempfile.mkstemp(prefix="wc-alert-", suffix=".wav")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(_pattern_wav(pattern))
+        return _linux_play_file(path)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
 
 
 # ------------------------------------------------------------------ alert sound presets
@@ -136,6 +208,8 @@ def _play_wav(path: str) -> bool:
             except Exception:
                 p.kill()
             return True
+        if sys.platform.startswith("linux"):
+            return _linux_play_file(path)
         return False
     except Exception:
         return False
@@ -193,6 +267,8 @@ def _start_sound(preset, wav, beep):
                                 p.wait(timeout=MAX_MS / 1000.0)
                             except Exception:
                                 p.kill()
+                    elif sys.platform.startswith("linux"):
+                        _linux_play_pattern(pat)
         except Exception:
             pass
         finally:

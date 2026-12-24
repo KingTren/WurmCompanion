@@ -30,6 +30,7 @@ DOWNLOAD_TIMEOUT = 30.0
 MAX_EXE_BYTES = 400 * 1024 * 1024     # sanity limit for one download
 WIN_ASSET = "WurmCompanion.exe"
 MAC_ASSET = "WurmCompanion-mac.zip"
+LINUX_ASSET = "WurmCompanion-linux-x86_64.tar.gz"
 # Where a download may come from: the first URL must be this repository's release asset on github.com; GitHub then
 # redirects to its own release-asset hosts, which are the only other hosts a redirect may lead to (https only).
 DOWNLOAD_HOST = "github.com"
@@ -161,7 +162,9 @@ def can_self_update() -> bool:
 
 
 def asset_name() -> str:
-    return MAC_ASSET if sys.platform == "darwin" else WIN_ASSET
+    if sys.platform == "darwin":
+        return MAC_ASSET
+    return LINUX_ASSET if sys.platform.startswith("linux") else WIN_ASSET
 
 
 def current_exe() -> str:

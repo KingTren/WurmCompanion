@@ -28,11 +28,44 @@ def mac_wurm_dirs(home: str, volumes: str = "/Volumes") -> List[str]:
     return out
 
 
+def linux_wurm_dirs(home: str) -> List[str]:
+    """Where a Wurm Online client on Linux keeps its 'wurm' folder (the one with 'players/<name>/logs').
+
+    - Official launcher on Linux: ~/wurm (also checked: ~/.wurm).
+    - Steam (native or Proton): <library>/steamapps/common/Wurm Online, with the user data in its 'gamedata' folder.
+      Libraries: ~/.local/share/Steam, ~/.steam/steam, ~/.steam/root, the Flatpak Steam
+      (~/.var/app/com.valvesoftware.Steam/.local/share/Steam) and every extra library listed in
+      steamapps/libraryfolders.vdf.
+    - Under Proton the Windows client writes to its prefix:
+      <library>/steamapps/compatdata/1179680/pfx/drive_c/users/steamuser/wurm (1179680 is the Steam id of Wurm Online).
+    Only the folders that really exist (and contain 'players') are used by candidate_wurm_dirs()."""
+    out = [os.path.join(home, "wurm"), os.path.join(home, ".wurm")]
+    libs = [os.path.join(home, ".local", "share", "Steam"), os.path.join(home, ".steam", "steam"),
+            os.path.join(home, ".steam", "root"),
+            os.path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam")]
+    for lib in list(libs):
+        vdf = os.path.join(lib, "steamapps", "libraryfolders.vdf")
+        try:
+            with open(vdf, encoding="utf-8", errors="replace") as f:
+                for m in re.finditer(r'"path"\s+"([^"]+)"', f.read()):
+                    libs.append(m.group(1))
+        except OSError:
+            pass
+    for lib in libs:
+        game = os.path.join(lib, "steamapps", "common", "Wurm Online")
+        out += [os.path.join(game, "gamedata"), game]
+        pfx = os.path.join(lib, "steamapps", "compatdata", "1179680", "pfx", "drive_c", "users", "steamuser")
+        out += [os.path.join(pfx, "wurm"), os.path.join(pfx, "AppData", "Roaming", "wurm")]
+    return out
+
+
 def candidate_wurm_dirs() -> List[str]:
     home = os.path.expanduser("~")
     cands = []
     if sys.platform == "darwin":
         cands += mac_wurm_dirs(home)
+    elif sys.platform.startswith("linux"):
+        cands += linux_wurm_dirs(home)
     cands += [os.path.join(home, "wurm"), os.path.join(home, "Wurm"),
               os.path.join(home, "Documents", "wurm")]
     for env in ("LOCALAPPDATA", "APPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)"):

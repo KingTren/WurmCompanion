@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.8.1
+
+- New: a Linux download. Each release now also has `WurmCompanion-linux-x86_64.tar.gz` (64-bit x86 Linux, built on
+  Ubuntu 22.04, so it needs glibc 2.35 or newer). Extract it and run `./WurmCompanion/WurmCompanion`. On other processors
+  (for example ARM), run Wurm Companion from source.
+- Linux: settings and cached data are kept in `~/.config/WurmCompanion/` (or `$XDG_CONFIG_HOME/WurmCompanion`).
+- Linux: Auto-detect looks for the Wurm folder in `~/wurm` and `~/.wurm`, in Steam libraries (including Flatpak Steam and
+  extra libraries listed by Steam), and in the Proton prefix Steam uses for the Windows client.
+- Linux: alert sounds now play through the system sound player (pw-play, paplay or aplay), including a custom .wav file.
+  If none of those players is installed, alerts stay silent instead of failing. Messages and paths use the Linux names
+  and folders instead of the Windows ones.
+- macOS build: the release workflow now asks for the macOS 15 runner image, because recent macOS builds waited in
+  GitHub's queue and were cancelled before a runner picked them up.
+
 ## 2.8.0
 
 - Market: the Market tab is rebuilt around Trade chat. It now has four pages: Trade & Prices, Cost Projector, Watchlist
